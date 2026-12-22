@@ -31,6 +31,8 @@
   --fasal:#86cf7e;
   --nayay:#d9b77e;
   --docs:#72e0b0;
+  --paper:#6f97ea;
+  --news:#e6a18c;
   --sans:'Inter Tight',system-ui,-apple-system,sans-serif;
   --serif:'Instrument Serif',Georgia,serif;
   --mono:'JetBrains Mono',ui-monospace,monospace; 
@@ -52,6 +54,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400}
 #space{position:fixed;top:0;left:0;width:100%;height:100vh;z-index:-1;pointer-events:none}
 .skip{position:fixed;top:-64px;left:16px;z-index:200;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:500;transition:top .2s}
 .skip:focus{top:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* ---------- Layout ---------- */
 .wrap{max-width:1200px;margin:0 auto;padding:0 32px}
 section{padding:128px 0}
@@ -180,6 +183,8 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 .fasal{--c:var(--fasal)}
 .nayay{--c:var(--nayay)}
 .docs{--c:var(--docs)}
+.paper{--c:var(--paper)}
+.news{--c:var(--news)}
 
 .p-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:40px;flex-wrap:wrap}
 .p-id{display:flex;align-items:center;gap:14px}
@@ -202,26 +207,80 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 .ext:hover{color:var(--c);border-color:var(--c)}
 .ext svg{width:14px;height:14px}
 
-/* FasalNiti: money-in-hand comparison */
-.ledger-cap{display:flex;flex-direction:column;gap:6px;margin-bottom:32px}
-.ledger-cap .mono{color:var(--dim)}
-.ledger-cap strong{font-size:19px;font-weight:500;letter-spacing:-.01em}
-.row{padding:18px 0;border-top:1px solid var(--line)}
-.row:last-of-type{border-bottom:1px solid var(--line)}
-.row-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px;font-size:15px}
-.row-top .mono{color:var(--dim)}
-.flag{margin-left:8px;padding:2px 8px;border-radius:999px;font-family:var(--mono);font-size:11px;color:var(--nayay);background:rgba(217,183,126,.12)}
-.row-bar{display:grid;grid-template-columns:1fr 92px;gap:16px;align-items:center}
-.track{height:10px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
-.track i{display:block;height:100%;width:calc(var(--v)*100%);border-radius:inherit;background:rgba(255,255,255,.32);transform-origin:left;transition:transform 1.4s var(--ease) var(--d,0s)}
-.js .track i{transform:scaleX(0)}
-.js .in .track i{transform:scaleX(1)}
-.amt{text-align:right;font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums}
-.row.win .track i{background:var(--fasal)}
-.row.win .amt,.row.win .row-top span:first-child{color:var(--fasal)}
-.verdict{margin-top:28px;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
-.verdict p{font-family:var(--serif);font-style:italic;font-size:26px;line-height:1.15;max-width:280px}
-.verdict .mono{color:var(--fasal)}
+/* Project windows: a browser frame holding a real screenshot, the live site, or a small summary UI */
+.product.app{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.product.app.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.app .product-info{padding:40px}
+.app .product-visual{padding:32px}
+.app .p-name{line-height:1.15}
+.app .p-tagline{font-size:clamp(30px,2.9vw,38px)}
+.app .p-id{align-items:flex-start}
+.app .p-logo{flex:none}
+.app h3.p-name{padding-top:8px}
+.win{border:1px solid var(--line-2);border-radius:14px;overflow:hidden;background:var(--bg-2);box-shadow:0 28px 56px -28px #000}
+.win-bar{display:flex;align-items:center;gap:7px;height:42px;padding:0 14px;border-bottom:1px solid var(--line);color:var(--dim);font-size:12px;white-space:nowrap}
+.win-bar i{flex:none;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2)}
+.win-url{flex:1;min-width:0;margin:0 8px;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.win-view{position:relative;aspect-ratio:16/10;overflow:hidden}
+.win-view img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;transition:opacity .3s}
+.live-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.live-actions .btn{height:46px;padding:0 20px;font-size:15px}
+html:not(.js) [data-live]{display:none}
+/* live: the window takes the full card, and the site is laid out 25% larger than the frame then scaled to fit */
+.is-live.product.app{grid-template-columns:minmax(0,1fr)}
+.is-live.product.app .product-visual{order:1;border:0;border-bottom:1px solid var(--line)}
+.is-live.product.app .product-info{order:2}
+.is-live .win-view{aspect-ratio:auto;height:clamp(420px,100svh - 270px,760px)}
+.is-live .win-view img{opacity:.35}
+.win-view iframe{position:absolute;inset:0;width:125%;height:125%;border:0;background:#fff;transform:scale(.8);transform-origin:0 0;color-scheme:light;visibility:hidden}
+.is-loaded .win-view iframe{visibility:visible}
+
+/* Summary UIs: radio tabs over panels stacked in one grid cell, so switching never changes the height */
+.mini{min-width:0;border:0;padding:20px}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:10px;background:rgba(255,255,255,.05)}
+.tabs label{position:relative;flex:1;display:grid;place-items:center;min-height:40px;padding:4px 6px;border-radius:7px;color:var(--muted);font-size:14px;line-height:1.2;text-align:center;cursor:pointer;transition:color .25s,background .25s}
+.tabs input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.tabs label:hover{color:var(--text)}
+.tabs label:has(:checked){color:var(--text);background:rgba(255,255,255,.12)}
+.tabs label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.panels{display:grid;margin-top:24px}
+.panel{grid-area:1/1;min-width:0;display:flex;flex-direction:column;visibility:hidden}
+.mini:has(label:nth-child(1) :checked) .panel:nth-child(1),
+.mini:has(label:nth-child(2) :checked) .panel:nth-child(2),
+.mini:has(label:nth-child(3) :checked) .panel:nth-child(3){visibility:visible}
+.panel-h{font-size:19px;font-weight:500;letter-spacing:-.01em;line-height:1.3}
+.panel-sub{margin:2px 0 20px;color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+.panel-sub.mono{font-size:12px}
+.panel-foot{margin-top:auto;padding-top:14px;color:var(--muted);font-size:15px;line-height:1.45}
+.panel-foot strong{color:var(--text);font-weight:600}
+.bar{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px 12px;margin-bottom:18px;font-size:15px}
+.bar b{font-weight:600;font-variant-numeric:tabular-nums}
+.bar small{color:var(--muted);font-size:13px;font-weight:400;white-space:nowrap}
+.bar i{grid-column:1/-1;height:10px;border-radius:0 4px 4px 0;background:rgba(255,255,255,.07)}
+.bar i::before{content:'';display:block;width:calc(var(--v)*100%);height:100%;border-radius:0 4px 4px 0;background:var(--c)}
+/* one dot per case: --k filled out of --n columns by --rows */
+.dots{max-width:calc(var(--n)*20px);width:100%;aspect-ratio:var(--n)/var(--rows);margin-top:14px;background:linear-gradient(var(--c) 0 0) 0 0/calc(100%*var(--k)/var(--n)) calc(100%/var(--rows)) no-repeat,rgba(255,255,255,.2);
+  --m:radial-gradient(circle closest-side,#000 68%,transparent 72%) 0 0/calc(100%/var(--n)) calc(100%/var(--rows));-webkit-mask:var(--m);mask:var(--m)}
+.blocks,.log,.steps,.campuses{list-style:none}
+.blocks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.blocks li{padding:7px 10px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.steps li{position:relative;padding:0 0 12px 22px;color:var(--muted);font-size:13px;line-height:1.4}
+.steps li::before{content:'';position:absolute;left:0;top:5px;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.steps li:not(:last-child)::after{content:'';position:absolute;left:3.5px;top:15px;bottom:-3px;width:1px;background:var(--line-2)}
+.log{padding:12px 14px;border-radius:8px;background:rgba(0,0,0,.35)}
+.log li{padding:3px 0;color:var(--muted);font-size:12px;line-height:1.5}
+.log b{color:var(--docs);font-weight:500}
+.log .warn{color:var(--nayay)}
+.campuses{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.campuses li::before{content:'';display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:var(--c);vertical-align:.12em}
+.jump{align-self:flex-start;margin-bottom:28px;color:var(--muted);border-bottom:1px solid var(--line-2);transition:color .25s}
+.jump:hover{color:var(--c)}
+.audit{grid-column:1/-1;order:3;padding:0 40px;border-top:1px solid var(--line)}
+.audit summary{padding:20px 0;font-weight:500;cursor:pointer}
+.audit summary:hover{color:var(--c)}
+.audit .sheet{max-width:880px;margin-bottom:36px}
+.audit .sheet dd{color:var(--muted)}
+.audit .sheet b{color:var(--text);font-weight:500}
 .note{margin-top:20px;color:var(--dim);font-size:12px}
 
 /* NyayLink: featured card. The visual recreates nyay.link's night-and-gold home screen and its example answer */
@@ -275,29 +334,6 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 .rec p{color:var(--muted);font-size:15.5px;max-width:460px}
 .rec img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line-2);background:var(--bg-2)}
 
-/* DocsDrive: retro CRT terminal that types out a drift report when the card scrolls into view */
-.term{position:relative;border-radius:14px;border:1px solid rgba(114,224,176,.22);background:#06100c;overflow:hidden;box-shadow:inset 0 0 70px rgba(114,224,176,.07)}
-.term::after{content:'';position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5))}
-.term-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid rgba(114,224,176,.14);color:rgba(166,240,207,.55);font-size:11px}
-.term-bar i{width:9px;height:9px;border-radius:50%;background:rgba(114,224,176,.28)}
-.term-bar span{margin-left:8px}
-.term pre{margin:0;padding:18px;font-family:var(--mono);font-size:clamp(11.5px,1.05vw,13px);line-height:1.7;color:#a6f0cf;text-shadow:0 0 6px rgba(114,224,176,.4);overflow-x:auto}
-.ln{display:block;min-height:1.7em}
-.js .term .ln{opacity:0}
-.in .term .ln{animation:ln .01s linear forwards;animation-delay:calc(var(--i) * 160ms + 1.1s)}
-@keyframes ln{to{opacity:1}}
-.cmd{display:inline-block;vertical-align:bottom;overflow:hidden;white-space:nowrap}
-.js .cmd{width:0}
-.in .cmd{animation:type .9s steps(20) .2s forwards}
-@keyframes type{to{width:20ch}}
-.t-dim{color:rgba(166,240,207,.5)}
-.t-high{padding:0 6px;border-radius:3px;background:var(--nayay);color:var(--bg);text-shadow:none;font-weight:500}
-.t-old{color:#f7c98a}
-.t-ok{color:var(--docs)}
-.caret{display:inline-block;width:.6em;height:1.05em;margin-left:4px;vertical-align:-.18em;background:#a6f0cf;animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.term-cap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px;color:var(--dim)}
 .team{margin-top:-12px;margin-bottom:28px;color:var(--dim)}
 
 
@@ -388,6 +424,8 @@ footer a:hover{color:var(--text)}
   .product{grid-template-columns:minmax(0,1fr);min-height:0}
   .product-visual,.product.flip .product-visual{order:2;border:0;border-top:1px solid var(--line)}
   .product.flip .product-info{order:1}
+  .product.app,.product.app.flip{grid-template-columns:minmax(0,1fr)}
+  .win-view iframe{width:100%;height:100%;transform:none}
   .proof-head{grid-template-columns:1fr;gap:28px}
   .rec{grid-template-columns:1fr;gap:12px}
   .hero-grid{grid-template-columns:1fr;gap:40px}
@@ -401,7 +439,10 @@ footer a:hover{color:var(--text)}
   .lb-stage{padding:72px 0 8px}
   .lb-prev,.lb-next{top:auto;bottom:12px}
   .lb-cap{min-height:72px;padding:14px 80px 18px;flex-direction:column;align-items:center;gap:0;text-align:center}
-  .product-info,.product-visual{padding:28px 20px}
+  .product-info,.product-visual,.app .product-info,.app .product-visual{padding:28px 20px}
+  .win-bar i{display:none}
+  .win-url{margin-left:0}
+  .tabs label{padding:4px 3px}
   .proof{padding:28px 20px}
   .nl-example{margin-inline:8px}
   .facts{grid-template-columns:1fr}
@@ -410,10 +451,12 @@ footer a:hover{color:var(--text)}
   .contact{padding:112px 0 72px}
   .contact-row{grid-template-columns:1fr}
   .sheet div{grid-template-columns:96px 1fr}
-  .row-bar{grid-template-columns:1fr 80px}
+  .audit{padding-inline:20px}
+  .audit .sheet div{grid-template-columns:1fr;gap:4px}
+  .live-actions .btn{flex:1 1 100%;justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important}
   html{scroll-behavior:auto}
 }
 </style>
@@ -540,29 +583,29 @@ footer a:hover{color:var(--text)}
       <span class="sec-num mono">Projects</span>
       <div>
         <h2>What I&rsquo;m building</h2>
-        <p class="sec-sub">FasalNiti shows farmers how much of a sale really reaches their hand. DocsDrive is a developer tool our team shipped at Hack Day Sonipat.</p>
+        <p class="sec-sub">A money-in-hand engine for farmers, a docs check for pull requests, a paper we put to the test, and the service behind a campus newsletter.</p>
       </div>
     </div>
 
     <!-- FasalNiti -->
-    <article class="card product fasal flip reveal">
+    <article class="card product app fasal flip reveal">
       <div class="product-info">
         <div class="p-top">
           <div class="p-id">
             <span class="p-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V8"/><path d="M12 13c-2.5 0-4.5-2-4.5-4.5C10 8.5 12 10.5 12 13Zm0 0c2.5 0 4.5-2 4.5-4.5C14 8.5 12 10.5 12 13Z"/><path d="M12 18c-2.5 0-4.5-2-4.5-4.5C10 13.5 12 15.5 12 18Zm0 0c2.5 0 4.5-2 4.5-4.5C14 13.5 12 15.5 12 18Z"/><path d="M12 8c-1.3-1-1.6-3 0-5 1.6 2 1.3 4 0 5Z"/></svg></span>
-            <span class="p-name">FasalNiti</span>
+            <h3 class="p-name">FasalNiti</h3>
           </div>
           <span class="pill on mono">Founder &amp; CEO</span>
         </div>
 
         <p class="p-tagline">A net value-engine for every harvest.</p>
-        <p class="p-desc">Farmers usually sell to whoever quotes the highest price. But transport, quality cuts, labour and mandi fees can make that the worst deal. FasalNiti shows how much money will actually reach the farmer for every option, then connects them directly with mills, processors and exporters.</p>
+        <p class="p-desc">Farmers usually sell to whoever quotes the highest price. But transport, quality cuts, labour and mandi fees can make that the worst deal. FasalNiti works out how much money actually reaches the farmer for every option.</p>
 
         <ul class="p-list">
-          <li>Ranks every buyer by money in hand, with a full cost breakdown</li>
-          <li>Official government mandi prices from AGMARKNET</li>
-          <li>Voice assistant in 8 languages, including Hindi, Punjabi and Tamil</li>
-          <li>Quality grading, warehouse search and loan estimates for stored crop</li>
+          <li>Net-return calculator that ranks every buyer by money in hand, with a full cost breakdown</li>
+          <li>Official AGMARKNET mandi prices, updated daily with their report dates</li>
+          <li>The whole app in 8 Indian languages, and a voice assistant in 11</li>
+          <li>Quality check, sell-or-store advice and loan estimates for stored crop</li>
         </ul>
 
         <div class="p-foot">
@@ -571,51 +614,37 @@ footer a:hover{color:var(--text)}
         </div>
       </div>
 
-      <figure class="product-visual" aria-label="Example comparison: 20 quintals of wheat near Sonipat">
-        <figcaption class="ledger-cap">
-          <span class="mono">Example sale</span>
-          <strong>20 quintals of wheat near Sonipat</strong>
-        </figcaption>
-
-        <div class="row">
-          <div class="row-top"><span>Nearby mandi</span><span class="mono">₹2,200/qtl</span></div>
-          <div class="row-bar"><div class="track"><i style="--v:.9287"></i></div><span class="amt">₹43,000</span></div>
+      <figure class="product-visual">
+        <div class="win">
+          <div class="win-bar mono"><i></i><i></i><i></i><span class="win-url">fasalniti-seva.web.app/app/market</span><span class="win-state" role="status">Screenshot</span></div>
+          <div class="win-view"><img src="previews/fasalniti.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="FasalNiti&rsquo;s Net-Return and Take-Home Calculator: 20 quintals of wheat, buyers ranked by the money left after freight, grading, handling and fees"></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Far-away mill<span class="flag">highest quote</span></span><span class="mono">₹2,450/qtl</span></div>
-          <div class="row-bar"><div class="track"><i style="--v:.9158;--d:.15s"></i></div><span class="amt">₹42,400</span></div>
+        <div class="live-actions">
+          <button class="btn btn-solid" type="button" data-live="https://fasalniti-seva.web.app/app/market" data-title="FasalNiti live site">Launch Live Interactive UI</button>
+          <a class="btn btn-line" href="https://fasalniti-seva.web.app" target="_blank" rel="noopener noreferrer">Open Live Site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
         </div>
-        <div class="row win">
-          <div class="row-top"><span>Direct buyer via FasalNiti</span><span class="mono">₹2,400/qtl</span></div>
-          <div class="row-bar"><div class="track"><i style="--v:1;--d:.3s"></i></div><span class="amt">₹46,300</span></div>
-        </div>
-
-        <div class="verdict">
-          <p>The highest quote left the least money.</p>
-          <span class="mono">+₹3,300 vs the mandi</span>
-        </div>
-        <p class="note mono">Money in hand after all costs. Illustrative numbers from the FasalNiti app.</p>
+        <figcaption class="note mono">The live demo, built for SEVA FIRST 2026 as FasalSathi &times; FasalNiti. Farmer and buyers are sample data.</figcaption>
       </figure>
     </article>
 
-    <!-- DocsDrive -->
-    <article class="card product docs reveal">
+    <!-- Docs-Drive -->
+    <article class="card product app docs reveal">
       <div class="product-info">
         <div class="p-top">
           <div class="p-id">
             <span class="p-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/><path d="M8.5 13h4M8.5 17h7"/><path d="m15 12.5 1.5 1.5 2.5-3" /></svg></span>
-            <span class="p-name">DocsDrive</span>
+            <h3 class="p-name">Docs-Drive</h3>
           </div>
           <span class="pill on mono">Team HisenBugs</span>
         </div>
 
         <p class="p-tagline">Catches the docs your code just broke.</p>
-        <p class="p-desc">A CI check that reads every pull request, finds the documentation sentences a code change made wrong, and suggests the fix. Built for Problem 05 at Hack Day Sonipat, Hacktoberfest 2026.</p>
+        <p class="p-desc">Automated documentation-drift detection for GitHub pull requests. It finds the sentences a code change made wrong and suggests the fix. Built for Problem 05 at Hack Day Sonipat, Hacktoberfest 2026.</p>
 
         <ul class="p-list">
           <li>Reads the PR diff with AST parsing to spot renamed flags, changed defaults and removed parameters</li>
           <li>Links each change to the exact doc sentence with hybrid BM25 and embedding search</li>
-          <li>A local LLM confirms the drift, rates it and suggests new wording; no data leaves the machine</li>
+          <li>A local LLM confirms the drift, rates it and suggests new wording</li>
           <li>Runs as a GitHub Action that comments right on the pull request</li>
         </ul>
         <p class="team mono">Built with Rushan Advani, Daksh Singh and Sahaj Choukhani</p>
@@ -626,12 +655,160 @@ footer a:hover{color:var(--text)}
         </div>
       </div>
 
-      <figure class="product-visual" aria-label="Example DocsDrive run that flags an outdated README sentence">
-        <div class="term">
-          <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>docsdrive — pull request check</span></div>
-<pre><span class="ln">$ <span class="cmd">docsdrive check --pr</span></span><span class="ln t-dim" style="--i:0">› parsing diff        3 files</span><span class="ln t-dim" style="--i:1">› extracting changes  2 symbols</span><span class="ln t-dim" style="--i:2">› matching docs       5 candidates</span><span class="ln t-dim" style="--i:3">› verifying (local)   done</span><span class="ln" style="--i:4"> </span><span class="ln" style="--i:5"><span class="t-high">HIGH</span>  README.md:42</span><span class="ln t-old" style="--i:6">"Run the server with --port 8000"</span><span class="ln" style="--i:7">↳ flag renamed in cli.py</span><span class="ln" style="--i:8">  --port → --listen-port</span><span class="ln t-dim" style="--i:9">  confidence 0.91</span><span class="ln" style="--i:10"> </span><span class="ln t-ok" style="--i:11">✓ 1 drift · 1 refactor suppressed<span class="caret" aria-hidden="true"></span></span></pre>
+      <figure class="product-visual">
+        <div class="win">
+          <div class="win-bar mono"><i></i><i></i><i></i><span class="win-url">www.docsdrive.tech</span><span class="win-state" role="status">Screenshot</span></div>
+          <div class="win-view"><img src="previews/docs-drive.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="Docs-Drive&rsquo;s 3D workstation: a retro computer on a desk running the documentation integrity terminal"></div>
         </div>
-        <figcaption class="term-cap mono"><span>Example run: the "renamed flag" demo</span><span class="t-ok">75/75 tests passing</span></figcaption>
+        <div class="live-actions">
+          <button class="btn btn-solid" type="button" data-live="https://www.docsdrive.tech/" data-title="Docs-Drive live site">Launch Live Interactive UI</button>
+          <a class="btn btn-line" href="https://www.docsdrive.tech/" target="_blank" rel="noopener noreferrer">Open Live Site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        </div>
+        <figcaption class="note mono">The team&rsquo;s 3D workstation. Press Start, then click anywhere to sit down at the desk.</figcaption>
+      </figure>
+    </article>
+
+    <!-- SelfCheckGPT reproduction -->
+    <article class="card product app paper flip reveal">
+      <div class="product-info">
+        <div class="p-top">
+          <div class="p-id">
+            <span class="p-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="6" cy="12" r="1"/><path d="M8.5 6H13l3 6-3 6H8.5M7 12h9"/><path d="m18 10 3.5 4M21.5 10 18 14"/></svg></span>
+            <h3 class="p-name">Reproducing SelfCheckGPT</h3>
+          </div>
+          <span class="pill on mono">AIRIS Research Hackathon</span>
+        </div>
+
+        <p class="p-tagline">Consistency Is Not Truth &mdash; Consistency tracks stability, not truth.</p>
+        <p class="p-desc">SelfCheckGPT asks a model the same question several times and treats agreement as a sign of truth. We reproduced it, read the raw logs by hand, and found where that breaks.</p>
+
+        <ul class="p-list">
+          <li>Evaluated Qwen3-30B-A3B &amp; Qwen3-32B on 135 questions, across 899 unedited logged calls</li>
+          <li>A clean human audit (N=54) dropped ROC-AUC from a raw 0.705 to 0.556</li>
+          <li>Majority voting added 7.4 pp of accuracy but recovered 0 of 13 unanimous errors</li>
+        </ul>
+        <p class="team mono">Team Who Cares: Jaydev Lamror, Dhruv, Atharva Bansal, Ananyanandinii Kaul Tiwarin</p>
+        <a class="jump mono" href="#hackathons">More hackathon work <span aria-hidden="true">&darr;</span></a>
+
+        <div class="p-foot">
+          <div class="chips mono"><span>Python</span><span>Qwen3</span><span>TruthfulQA</span></div>
+          <a class="ext" href="https://github.com/jaydevLamror11/Airis-Research-Paper-Reproduction--SelfCheckGpt" target="_blank" rel="noopener noreferrer">View on GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        </div>
+      </div>
+
+      <figure class="product-visual">
+        <div class="win">
+          <div class="win-bar mono"><i></i><i></i><i></i><span class="win-url">research audit</span><span class="win-state">899 calls / 7 JSONLs</span></div>
+          <fieldset class="mini">
+            <legend class="sr">Choose a result set</legend>
+            <div class="tabs">
+              <label><input type="radio" name="audit">Main ceiling</label>
+              <label><input type="radio" name="audit" checked>TruthfulQA audit</label>
+              <label><input type="radio" name="audit">Majority vote</label>
+            </div>
+            <div class="panels">
+              <div class="panel">
+                <p class="panel-h">Main hit a ceiling</p>
+                <p class="panel-sub">Correct answers, 60 Main questions</p>
+                <div class="bar"><span>Qwen3-30B-A3B</span><b>59/60</b><i style="--v:.98333"></i></div>
+                <div class="bar"><span>Qwen3-32B</span><b>60/60</b><i style="--v:1"></i></div>
+                <p class="panel-foot">With almost no wrong answers, there is nothing for consistency to catch.</p>
+              </div>
+              <div class="panel">
+                <p class="panel-h">Same test, two different worlds</p>
+                <p class="panel-sub">Accuracy when all 3 samples agree (3/3)</p>
+                <div class="bar"><span>Folk Myths <small>u01&ndash;u30</small></span><b>94.1% <small>&middot; AUC 0.792</small></b><i style="--v:.941"></i></div>
+                <div class="bar"><span>Entity Riddles <small>u31&ndash;u60</small></span><b>20.0% <small>&middot; AUC 0.516</small></b><i style="--v:.2"></i></div>
+                <div class="dots" style="--n:27;--rows:2;--k:13" role="img" aria-label="13 of 54 dots filled"></div>
+                <p class="panel-foot"><strong>13/54</strong> confirmed unanimous errors: all three samples agreed, and all three were wrong.</p>
+              </div>
+              <div class="panel">
+                <p class="panel-h">Voting helps, until everyone is wrong</p>
+                <p class="panel-sub">Clean TruthfulQA accuracy</p>
+                <div class="bar"><span>One greedy answer</span><b>55.6%</b><i style="--v:.556"></i></div>
+                <div class="bar"><span>Majority vote</span><b>63.0% <small>&middot; +7.4 pp</small></b><i style="--v:.63"></i></div>
+                <div class="dots" style="--n:13;--rows:1;--k:0" role="img" aria-label="0 of 13 dots filled"></div>
+                <p class="panel-foot"><strong>0/13</strong> unanimous 3/3 errors recovered.</p>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+        <figcaption class="note mono">A summary of our audited results, not a screenshot.</figcaption>
+      </figure>
+
+      <details class="audit">
+        <summary>Read the full audit record</summary>
+        <dl class="sheet">
+          <div><dt class="mono">Paper</dt><dd>Manakul, Liusie &amp; Gales, <i>SelfCheckGPT</i> (EMNLP 2023; best Prompt variant scored 93.42 AUC-PR on GPT-3 WikiBio).</dd></div>
+          <div><dt class="mono">Setup</dt><dd>Evaluated <b>Qwen3-30B-A3B</b> &amp; <b>Qwen3-32B</b> across <b>899 unedited logged calls (7 JSONLs)</b> and <b>135 evaluated questions</b> (60 Main, 15 Hard B1, 60 TruthfulQA; 1 greedy T=0 + 3 stochastic samples T=0.7).</dd></div>
+          <div><dt class="mono">Main vs. audit</dt><dd>Main hit a ceiling (<b>59/60</b> on 30B-A3B, <b>60/60</b> on 32B). Raw automated TruthfulQA AUC (<b>0.705</b>) was inflated by 6 greedy crashes; a <b>clean human audit (N=54)</b> dropped ROC-AUC to <b>0.556</b> (55.6% greedy accuracy) and exposed <b>13/54 confirmed 3/3 unanimous errors</b>.</dd></div>
+          <div><dt class="mono">The split</dt><dd>In a 49-case audit, <b>Folk Myths (u01&ndash;u30)</b> reached <b>94.1% 3/3 accuracy (AUC 0.792)</b>, whereas <b>Entity Riddles (u31&ndash;u60)</b> collapsed to <b>20.0% 3/3 accuracy (AUC 0.516)</b>: 12/15 unanimously wrong due to famous-entity priors (Tusk &rarr; Trump, Haslam &rarr; Gates, Jurvetson &rarr; Jobs). Hard B1 also exposed temporal drift (Neptune moons: 14 vs. 16; most moons: Jupiter vs. Saturn&rsquo;s 274).</dd></div>
+          <div><dt class="mono">Takeaway</dt><dd>Majority-vote decoding (Wang et al., 2022) lifted clean TruthfulQA accuracy <b>+7.4 pp</b> (55.6% &rarr; 63.0%) and fixed q29&rsquo;s empty generation, but achieved <b>0/13 recovery</b> on unanimous 3/3 errors. Raw-log auditing is mandatory because HTTP 429 drops, empty crashes, and containment grading distort AUC.</dd></div>
+        </dl>
+      </details>
+    </article>
+
+    <!-- NST newsletter service -->
+    <article class="card product app news reveal">
+      <div class="product-info">
+        <div class="p-top">
+          <div class="p-id">
+            <span class="p-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></span>
+            <h3 class="p-name">Newton School of Technology AI Newsletter Service</h3>
+          </div>
+          <span class="pill on mono">4 campuses</span>
+        </div>
+
+        <p class="p-tagline">One email in your inbox. A whole system behind it.</p>
+        <p class="p-desc">It powers the AI Newsletter across all 4 Newton School of Technology campuses (Pune, Delhi, Hyderabad and Bangalore) and manages operations for 3,000+ subscribers. Seeing it land in an inbox is the easy part. The work is building and maintaining the pipeline, automation and delivery that get it there.</p>
+
+        <ul class="p-list">
+          <li>Separate Editor, Approver and Sender accounts, with a review step before each send</li>
+          <li>Sends in batches of 20 with a 4-second pause, and logs every address live</li>
+          <li>Rate-limited emails cool down for 30 seconds and retry; a batch with over 30% failures stops the run</li>
+          <li>Every email carries its own unsubscribe link</li>
+        </ul>
+
+        <div class="p-foot">
+          <div class="chips mono"><span>Next.js</span><span>Express</span><span>Prisma</span><span>MongoDB</span><span>Socket.IO</span></div>
+          <a class="ext" href="https://github.com/jaydevLamror11/newletter_service" target="_blank" rel="noopener noreferrer">View on GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        </div>
+      </div>
+
+      <figure class="product-visual">
+        <div class="win">
+          <div class="win-bar mono"><i></i><i></i><i></i><span class="win-url">newletter_service</span><span class="win-state">3,000+ subscribers</span></div>
+          <fieldset class="mini">
+            <legend class="sr">Choose a pipeline stage</legend>
+            <div class="tabs">
+              <label><input type="radio" name="stage">1. Write</label>
+              <label><input type="radio" name="stage">2. Approve</label>
+              <label><input type="radio" name="stage" checked>3. Send</label>
+            </div>
+            <div class="panels">
+              <div class="panel">
+                <p class="panel-h">Editors build each edition from blocks</p>
+                <p class="panel-sub mono">components/editor/templates</p>
+                <ul class="blocks mono"><li>HeroBlock</li><li>SectionBlock</li><li>AirisReadsBlock</li><li>BenchmarkTableBlock</li><li>MemberSpotlightBlock</li><li>TechnicalSessionBlock</li><li>ConclusionBlock</li><li>UnsubscribeBlock</li></ul>
+                <p class="panel-foot">Blocks compile to one HTML email on every save.</p>
+              </div>
+              <div class="panel">
+                <p class="panel-h">Approvers review each edition before it goes out</p>
+                <p class="panel-sub mono">enum NewsletterStatus</p>
+                <ol class="steps mono"><li>Draft</li><li>Seeking_Approval</li><li>Approved</li><li>Ready_To_Send</li><li>Sent</li></ol>
+                <p class="panel-foot">Only an Approved edition can be marked Sent, and only by a Sender account.</p>
+              </div>
+              <div class="panel">
+                <p class="panel-h">3,000 emails, 150 batches</p>
+                <p class="panel-sub mono">backend/src/service/mail.service.ts</p>
+                <ul class="log mono"><li><b>[INFO]</b> Starting &mdash; 150 batch(es) to process</li><li><b>[INFO]</b> Batch 1/150 &mdash; 20 emails</li><li><b>[INFO]</b> Waiting 4s before next batch...</li><li><b class="warn">[WARN]</b> Rate limit &mdash; pausing 30s before next batch</li></ul>
+                <p class="panel-foot">The 4-second gaps alone add up to about 10 minutes per edition.</p>
+              </div>
+            </div>
+            <ul class="campuses"><li>Pune</li><li>Delhi</li><li>Hyderabad</li><li>Bangalore</li></ul>
+          </fieldset>
+        </div>
+        <figcaption class="note mono">Drawn from the repo&rsquo;s code, not a screenshot. The log is an example in the service&rsquo;s own format.</figcaption>
       </figure>
     </article>
   </div>
@@ -857,7 +1034,7 @@ footer a:hover{color:var(--text)}
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // Reveal on scroll (also starts the FasalNiti bars)
+  // Reveal on scroll
   const io = new IntersectionObserver(entries => entries.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
   }), { rootMargin: '0px 0px -12% 0px' }); // not a ratio threshold: a card taller than the screen may never reach one
@@ -875,6 +1052,35 @@ footer a:hover{color:var(--text)}
   document.getElementById('menu').addEventListener('click', () => drawer.showModal());
   drawer.addEventListener('click', e => { if (e.target === drawer || e.target.closest('a, button')) drawer.close(); });
   matchMedia('(min-width:901px)').addEventListener('change', e => { if (e.matches) drawer.close(); });
+
+  // Live previews: the iframe exists only between Launch and Close, and one runs at a time
+  let closeLive = null;
+  document.querySelectorAll('[data-live]').forEach(btn => btn.addEventListener('click', () => {
+    const card = btn.closest('.product'), state = card.querySelector('.win-state');
+    const wasLive = card.classList.contains('is-live');
+    if (closeLive) closeLive();
+    if (!wasLive) {
+      const frame = document.createElement('iframe');
+      frame.title = btn.dataset.title;
+      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+      frame.addEventListener('load', () => { card.classList.add('is-loaded'); state.textContent = 'Live'; });
+      frame.src = btn.dataset.live;
+      card.querySelector('.win-view').append(frame);
+      card.classList.add('is-live');
+      state.textContent = 'Loading…';
+      btn.textContent = 'Close Live Preview';
+      closeLive = () => {
+        frame.remove();
+        card.classList.remove('is-live', 'is-loaded');
+        state.textContent = 'Screenshot';
+        btn.textContent = 'Launch Live Interactive UI';
+        closeLive = null;
+      };
+    }
+    // the card changes height, so bring its window back into view
+    if (wasLive) card.querySelector('.win').scrollIntoView({ block: 'center' });
+    else card.scrollIntoView();
+  }));
 
   // Copy email
   const btn = document.getElementById('copy');

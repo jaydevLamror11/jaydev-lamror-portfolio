@@ -1,6 +1,6 @@
 # Portfolio plan
 
-Phase 1 (audit, fix and map) and Phase 2 (space visuals, navigation, portrait, lightbox, gallery) finished 2026-12-22.
+Phase 1 (audit, fix and map), Phase 2 (space visuals, navigation, portrait, lightbox, gallery) and Phase 3 (projects) finished 2026-12-22.
 
 ## Stack
 
@@ -49,7 +49,7 @@ GitHub pages cannot be embedded (`X-Frame-Options: deny`).
 - Fixed: the NyayLink card never appearing on short screens, the DocsDrive card clipped at 320px, a stale nav highlight at the top of the page, and a 404 for `arthakram-logo.png` (reference removed).
 - Jaydev's NyayLink role is **CFO**. It is shown in the About text and under Roles.
 - No new dependencies. Playwright and Puppeteer are not installed, and we are not adding them.
-- Previews will be manual desktop screenshots in `public/previews/`. FasalNiti can reuse the ones in its repo under `docs/screenshots/`.
+- Previews: see Phase 3.
 
 ## Phase 2 building blocks
 
@@ -58,9 +58,19 @@ GitHub pages cannot be embedded (`X-Frame-Options: deny`).
 - `gallery.js`: list personal media in `PERSONAL_MEDIA`. The section stays hidden while the list is empty.
 - Section order: Home, About (with the gallery), Projects, NyayLink & Hackathons, Contact.
 
-## Open before Phase 3
+## Phase 3 decisions
 
-- [ ] FasalNiti card link: GitHub only (recommended, and what the site does now) or the SEVA site
+- Four project cards: FasalNiti, Docs-Drive, Reproducing SelfCheckGPT, Newton School of Technology AI Newsletter Service.
+- Screenshots of the live sites are in `previews/`, **not** `public/previews/`. Vercel serves a `public/` folder as the whole site when one exists, which would take `index.html` offline.
+- FasalNiti links to and embeds https://fasalniti-seva.web.app. Never deploy to it from this project.
+- Live sites load in an iframe only after "Launch Live Interactive UI", one at a time.
+- AGMARKNET prices are described as "updated daily": the FasalNiti README says they are not live.
+- SelfCheckGPT and the newsletter use summary UIs built in HTML, labelled as not being screenshots.
+
+## Open before Phase 4
+
+- [ ] SelfCheckGPT: the logs are only in the upstream repo (`heywinterbell`), which has 6 JSONLs with 893 calls. The site says 7 JSONLs and 899 calls.
+- [ ] SelfCheckGPT: confirm the spelling of "Ananyanandinii Kaul Tiwarin"
+- [ ] Docs-Drive: the hosted terminal's `demo` command reports 0 findings for scenarios 01, 02 and 03, where drift is expected
+- [ ] Newsletter: the repo does not mention the campuses or the 3,000+ figure
 - [ ] Photos or videos for Personal Media and Hack Day Sonipat
-- [ ] Jaydev's role in the SelfCheckGPT reproduction and the AIRIS newsletter
-- [ ] Screenshots: AIRIS Chronicle logged in (no subscriber data) and DocsDrive after "Start"
