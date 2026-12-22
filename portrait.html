@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jaydev Lamror · Volumetric Portrait</title>
+<meta name="description" content="A real-time 2.5D portrait made from one photograph: depth parallax, relighting and a sunlit bokeh studio, rendered in WebGL.">
+<meta name="color-scheme" content="light">
+<style>
+:root{
+  --ink:#201a13;--ink-2:rgba(32,26,19,.64);--glass:rgba(255,251,245,.72);--line:rgba(64,44,20,.14);
+  --accent:#a8661b;--ease:cubic-bezier(.22,.7,.2,1);
+  --shadow:0 10px 30px -14px rgba(70,44,10,.45);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#f3ede4;color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.45}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+body.idle,body.idle #stage{cursor:none}
+
+/* floating controls: hidden until a photo is live, fade away when the pointer rests */
+.hud{position:fixed;z-index:5;display:flex;gap:8px;align-items:center;transition:opacity .5s var(--ease),transform .5s var(--ease)}
+body:not(.ready) .hud{display:none}
+body.idle .hud{opacity:0;pointer-events:none}
+.hud-actions{left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%)}
+body.idle .hud-actions{transform:translate(-50%,8px)}
+.hud-top{top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right))}
+.hud-cal{top:max(18px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));flex-direction:column;align-items:flex-start}
+body.idle .hud-top,body.idle .hud-cal{transform:translateY(-8px)}
+
+.btn{appearance:none;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  color:var(--ink);font:500 13px/1 inherit;letter-spacing:.005em;white-space:nowrap;padding:12px 18px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+  box-shadow:var(--shadow);transition:background .2s,transform .2s var(--ease),opacity .2s}
+.btn:hover{background:rgba(255,253,249,.94)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn svg{width:15px;height:15px;flex:none}
+.btn.quiet{padding:10px 14px;font-size:12px;color:var(--ink-2)}
+.btn.quiet:hover{color:var(--ink)}
+.btn.primary{background:rgba(32,26,19,.88);color:#fbf6ee;border-color:transparent}
+.btn.primary:hover{background:#201a13}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+.drawer{width:264px;margin-top:8px;padding:18px 18px 16px;border-radius:18px;border:1px solid var(--line);background:var(--glass);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--shadow);display:grid;gap:16px}
+.drawer[hidden]{display:none}
+.field{display:grid;gap:6px}
+.field label{display:flex;justify-content:space-between;font-size:12px;font-weight:600}
+.field output{font-weight:500;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.hint{font-size:12px;color:var(--ink-2)}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;cursor:pointer}
+.check input{accent-color:var(--accent);width:15px;height:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--p),rgba(64,44,20,.16) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fffaf2;border:1px solid rgba(64,44,20,.28);box-shadow:0 2px 8px rgba(70,44,10,.25)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(64,44,20,.16)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fffaf2;border:1px solid rgba(64,44,20,.28)}
+
+/* drop / file-picker overlay */
+#drop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(120% 90% at 20% 10%,#fffaf1 0,#f3ebdf 55%,#e9dccb 100%)}
+#drop[hidden]{display:none}
+body.ready #drop{background:rgba(243,235,223,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.card{width:min(100%,420px);text-align:center;padding:44px 32px 36px;border:1.5px dashed rgba(64,44,20,.28);border-radius:24px;background:rgba(255,252,247,.62);transition:border-color .2s,background .2s,transform .3s var(--ease)}
+#drop.dragging .card{border-color:var(--accent);background:rgba(255,247,234,.9);transform:scale(1.015)}
+.card svg{width:34px;height:34px;color:var(--accent);margin-bottom:16px}
+.card h1{font-size:22px;font-weight:650;letter-spacing:-.015em;margin-bottom:8px}
+.card p{color:var(--ink-2);margin:0 auto 24px;max-width:32ch}
+.card .err{color:#97380f;margin:20px auto 0;font-size:13px;max-width:36ch}
+.card .err[hidden]{display:none}
+
+#toast{position:fixed;top:max(18px,env(safe-area-inset-top));left:50%;transform:translate(-50%,-6px);z-index:20;padding:10px 16px;border-radius:999px;
+  background:rgba(32,26,19,.86);color:#fbf6ee;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s var(--ease);max-width:calc(100vw - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#rec{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;
+  background:rgba(32,26,19,.86);color:#fbf6ee;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+#rec[hidden]{display:none}
+body.exporting .hud-actions{visibility:hidden}
+#rec i{width:9px;height:9px;border-radius:50%;background:#ff5a3c;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+#fallback{position:fixed;inset:0;z-index:30;display:grid;place-items:center;gap:20px;padding:32px;text-align:center;background:#f3ede4}
+#fallback[hidden]{display:none}
+#fallback img{max-height:62vh;max-width:90vw;border-radius:16px;box-shadow:var(--shadow)}
+#fallback p{max-width:44ch;color:var(--ink-2)}
+#fallback strong{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+
+@media (max-width:600px){
+  .btn{padding:11px 14px}
+  .hud-actions{width:calc(100% - 32px);justify-content:center}
+  .short{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<canvas id="stage" role="img" aria-label="Animated 2.5D portrait in a sunlit studio"></canvas>
+
+<div class="hud hud-cal">
+  <button class="btn quiet" id="calBtn" type="button" aria-expanded="false" aria-controls="drawer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    Calibrate
+  </button>
+  <div class="drawer" id="drawer" hidden>
+    <div class="field">
+      <label for="tol">Key Tolerance <output id="tolOut" for="tol"></output></label>
+      <input id="tol" type="range" min="0" max="100" step="1" value="12">
+    </div>
+    <div class="field">
+      <label for="soft">Edge Softness <output id="softOut" for="soft"></output></label>
+      <input id="soft" type="range" min="0" max="100" step="1" value="35">
+    </div>
+    <label class="check"><input type="checkbox" id="matteBox"> Show matte</label>
+    <p class="hint">Raise tolerance until the old backdrop is gone, then soften the edge until the hairline looks natural.</p>
+  </div>
+</div>
+
+<div class="hud hud-top">
+  <button class="btn quiet" id="changeBtn" type="button">Change Photo</button>
+</div>
+
+<div class="hud hud-actions">
+  <button class="btn" id="replayBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    Replay Intro
+  </button>
+  <button class="btn primary" id="exportBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+    <span>Export 6s Video<span class="short"> (.webm)</span></span>
+  </button>
+</div>
+
+<div id="rec" hidden role="status"><i aria-hidden="true"></i><span id="recText">Recording</span></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="drop" hidden>
+  <div class="card">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="10" r="3.2"/><path d="M6.5 19c1.2-2.8 3.2-4.2 5.5-4.2s4.3 1.4 5.5 4.2"/></svg>
+    <h1>Drop your portrait</h1>
+    <p>A passport-style photo on a plain backdrop works best. It never leaves your device.</p>
+    <button class="btn primary" id="pickBtn" type="button">Choose photo</button>
+    <p class="err" id="dropErr" hidden></p>
+  </div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<div id="fallback" hidden>
+  <img id="fallbackImg" alt="Portrait photograph" hidden>
+  <p><strong>The 3D portrait couldn't start.</strong><span id="fallbackMsg"></span></p>
+</div>
+
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center">This portrait is rendered live with JavaScript and WebGL. Please enable JavaScript.</p></noscript>
+
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+const PHOTO_URL = 'jaydev-portrait.jpg'; // bound to the photo that sits next to this file
+const LOOP = 6;          // s. Every idle motion is periodic in LOOP, so the export loops seamlessly.
+const INTRO = 2;         // s. Focus-pull reveal.
+const PROC_MAX = 1024;   // px. Long side used for keying.
+const SHAPE_MAX = 384;   // px. Long side for the (very smooth) depth and rim fields.
+const TEX_MAX = 3072;    // px. Long side of the photo texture.
+const DPR_MAX = 2;
+const PARALLAX = 0.012;  // screen heights of shift per unit of depth per unit of camera offset
+
+const $ = id => document.getElementById(id);
+const canvas = $('stage');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+// ---------------------------------------------------------------------------
+// Shaders
+// ---------------------------------------------------------------------------
+const VS = `#version 300 es
+void main(){
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const COMMON = `
+float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec4 hash42(vec2 p){ vec4 p4 = fract(vec4(p.xyxy) * vec4(.1031, .1030, .0973, .1099)); p4 += dot(p4, p4.wzxy + 33.33); return fract((p4.xxyz + p4.yzzw) * p4.zywx); }
+// Lens-bokeh discs on a jittered grid. q is in screen-height units. Returns premultiplied colour + coverage.
+// Each disc orbits inside its cell with an integer harmonic of ph, so the whole field repeats every LOOP.
+vec4 bokeh(vec2 q, float cells, float seed, float density, vec2 rad, float soft, float ph, float amp, vec3 ca, vec3 cb){
+  vec2 g = q * cells + seed * 13.7;
+  vec2 id = floor(g), f = fract(g);
+  vec4 acc = vec4(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 o = vec2(float(i), float(j));
+    vec4 h = hash42(id + o + seed * 7.31);
+    if (h.w > density) continue;
+    float k = 1.0 + floor(h.z * 2.99);
+    vec2 c = o + 0.25 + 0.5 * h.xy + amp * vec2(sin(ph * k + h.w * 61.0), cos(ph * k + h.x * 47.0));
+    float r = mix(rad.x, rad.y, fract(h.z * 7.13));
+    float d = length(f - c);
+    float disc = 1.0 - smoothstep(r * (1.0 - soft), r, d);
+    if (disc <= 0.0) continue;
+    float rim = smoothstep(r * 0.45, r * 0.92, d);
+    float tw = 0.72 + 0.28 * sin(ph * k + h.y * 53.0);
+    float a = disc * (0.62 + 0.38 * rim) * tw * (0.35 + 0.65 * fract(h.y * 3.1));
+    acc += vec4(mix(ca, cb, fract(h.x * 5.3)) * a, a);
+  }
+  return acc;
+}
+`;
+
+// Background plane: soft-focus window wall, sun bloom and rays, three bokeh planes, dust behind the subject.
+// Rendered at half resolution; everything in it is out of focus anyway.
+const FS_BG = `#version 300 es
+precision highp float;
+uniform vec2 uRes, uCam, uSunPos;
+uniform float uPh;
+uniform vec3 uC0, uC1, uC2, uB1, uB2, uB3, uSun;
+out vec4 o;
+${COMMON}
+vec3 layer(vec3 col, vec4 b, float op){ return mix(col, b.rgb / max(b.a, 1e-3), clamp(b.a, 0.0, 1.0) * op); }
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float asp = uRes.x / uRes.y;
+  vec2 q = (uv - 0.5) * vec2(asp, 1.0);
+
+  vec2 qa = q - uCam * 0.045;
+  vec3 col = mix(uC1, uC0, smoothstep(-0.7, 0.6, qa.y));
+  col = mix(col, uC2, 0.42 * smoothstep(-0.3, 1.0, qa.x * 0.55 - qa.y));   // the room falls into warm shade away from the window
+  float mx = abs(fract(qa.x / 0.62 + 0.18) - 0.5) * 0.62;
+  float bars = 1.0 - smoothstep(0.01, 0.09, mx);
+  float transom = 1.0 - smoothstep(0.01, 0.1, abs(qa.y - 0.24));
+  col = mix(col, uC2, max(bars, transom * 0.85) * 0.2);
+  float pillar = 1.0 - smoothstep(0.06, 0.34, abs(qa.x - 0.66 * asp));
+  col = mix(col, uC2, pillar * 0.3);
+
+  vec2 sv = qa - uSunPos;
+  float sd = length(sv);
+  col = mix(col, uSun, 0.6 * exp(-sd * 1.45));
+  float an = atan(sv.y, sv.x);
+  float rays = 0.6 * pow(0.5 + 0.5 * sin(an * 23.0 + 0.4 * sin(uPh)), 5.0)
+             + 0.4 * pow(0.5 + 0.5 * sin(an * 9.0 - 0.3 * sin(uPh + 1.3) + 2.0), 3.0);
+  float shaft = rays * (1.0 - smoothstep(0.15, 2.6, sd));
+  col += uSun * shaft * 0.13;
+
+  // bokeh reads as light: screen-blended, so it glows in the shaded side of the room
+  col = 1.0 - (1.0 - col) * (1.0 - bokeh(q - uCam * 0.040, 7.0, 1.0, 0.55, vec2(0.16, 0.34), 0.35, uPh, 0.08, uB1, uB3).rgb * 0.34);
+  col = 1.0 - (1.0 - col) * (1.0 - bokeh(q - uCam * 0.032, 3.6, 2.0, 0.45, vec2(0.22, 0.42), 0.28, uPh, 0.08, uB1, uB2).rgb * 0.42);
+  col = layer(col, bokeh(q - uCam * 0.024, 1.7, 3.0, 0.35, vec2(0.28, 0.46), 0.50, uPh, 0.08, uB2, uSun), 0.2);
+
+  // dust only shows where the sun catches it
+  float catchLight = 0.12 + 2.2 * shaft + 0.9 * exp(-sd * 1.45);
+  col += bokeh(q - uCam * 0.018, 16.0, 4.0, 0.2, vec2(0.04, 0.1), 0.7, uPh, 0.22, vec3(1.0), uSun).rgb * 0.45 * catchLight;
+  col += bokeh(q - uCam * 0.012, 10.0, 5.0, 0.14, vec2(0.05, 0.1), 0.75, uPh, 0.22, vec3(1.0), uSun).rgb * 0.35 * catchLight;
+
+  col *= 1.0 - 0.09 * (1.0 - smoothstep(-0.62, -0.2, q.y));
+  col += (hash12(gl_FragCoord.xy + uPh * 37.0) - 0.5) / 255.0;
+  o = vec4(col, 1.0);
+}`;
+
+// Composite: background, the real photo parallaxed through its depth field, spill suppression, relighting, front dust.
+const FS_COMP = `#version 300 es
+precision highp float;
+uniform sampler2D uBg, uPhoto, uMatte, uShape, uPlate;
+uniform vec2 uRes, uPhotoSize, uShapeSize, uPar, uPivot, uLight, uKey, uCam;
+uniform vec4 uRect, uFace;
+uniform vec3 uRimCol, uSun, uFadeCol;
+uniform float uZoom, uFocal, uBreath, uNeckY, uRim, uPh, uTime, uFade, uMatteView, uCubic;
+out vec4 o;
+${COMMON}
+// Catmull-Rom from 9 bilinear taps: crisper than bilinear when the photo is shown larger than its pixels.
+vec3 photoCubic(vec2 uv){
+  vec2 sp = uv * uPhotoSize;
+  vec2 t1 = floor(sp - 0.5) + 0.5;
+  vec2 f = sp - t1;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+  vec2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+  vec2 w3 = f * f * (-0.5 + 0.5 * f);
+  vec2 w12 = w1 + w2;
+  vec2 a = (t1 - 1.0) / uPhotoSize, b = (t1 + w2 / w12) / uPhotoSize, c = (t1 + 2.0) / uPhotoSize;
+  vec3 r = textureLod(uPhoto, vec2(a.x, a.y), 0.0).rgb * w0.x * w0.y
+         + textureLod(uPhoto, vec2(b.x, a.y), 0.0).rgb * w12.x * w0.y
+         + textureLod(uPhoto, vec2(c.x, a.y), 0.0).rgb * w3.x * w0.y
+         + textureLod(uPhoto, vec2(a.x, b.y), 0.0).rgb * w0.x * w12.y
+         + textureLod(uPhoto, vec2(b.x, b.y), 0.0).rgb * w12.x * w12.y
+         + textureLod(uPhoto, vec2(c.x, b.y), 0.0).rgb * w3.x * w12.y
+         + textureLod(uPhoto, vec2(a.x, c.y), 0.0).rgb * w0.x * w3.y
+         + textureLod(uPhoto, vec2(b.x, c.y), 0.0).rgb * w12.x * w3.y
+         + textureLod(uPhoto, vec2(c.x, c.y), 0.0).rgb * w3.x * w3.y;
+  return clamp(r, 0.0, 1.0);
+}
+void main(){
+  vec2 pc = (gl_FragCoord.xy - 0.5 * uRes) / uZoom + 0.5 * uRes;
+  vec2 suv = pc / uRes;
+  vec3 bg = texture(uBg, suv).rgb;
+
+  // photo uv, v pointing down
+  vec2 uv = (pc - uRect.xy) / uRect.zw;
+  uv.y = 1.0 - uv.y;
+  // micro-breathing: chest and shoulders scale about a low pivot; the head is untouched
+  float bw = smoothstep(uNeckY - 0.03, uNeckY + 0.16, uv.y);
+  uv = uPivot + (uv - uPivot) / (1.0 + uBreath * bw * vec2(1.0, 0.65));
+  // parallax: invert p' = p + (focal - depth(p)) * par by fixed-point iteration (depth is smooth, shifts are small)
+  vec2 s = uv;
+  for (int i = 0; i < 5; i++) s = uv - (uFocal - texture(uShape, s).r) * uPar;
+  vec2 shape = texture(uShape, s).rg;
+  float matte = texture(uMatte, s).r;
+  // where the shoulders run into the photo's side edges, let them fall off softly instead of ending in a cut
+  float side = smoothstep(0.0, 0.14, s.x) * (1.0 - smoothstep(0.86, 1.0, s.x));
+  side = mix(smoothstep(0.0, 0.03, s.x) * (1.0 - smoothstep(0.97, 1.0, s.x)), side, smoothstep(uNeckY - 0.1, uNeckY + 0.05, s.y));
+  float a = matte * side * step(0.0, s.x) * step(s.x, 1.0) * step(0.0, s.y) * smoothstep(0.0, 0.02, s.y);
+
+  if (uMatteView > 0.5) { o = vec4(vec3(a), 1.0); return; }
+
+  vec2 sc = vec2(s.x, min(s.y, 1.0));   // the body continues below the crop
+  vec3 c = uCubic > 0.5 ? photoCubic(sc) : texture(uPhoto, sc).rgb;
+
+  // spill suppression: unmix the old backdrop colour out of semi-transparent edge pixels
+  vec3 plate = texture(uPlate, s).rgb;
+  vec3 un = clamp((c - (1.0 - matte) * plate) / max(matte, 0.2), 0.0, 1.0);
+  c = mix(c, un, 1.0 - smoothstep(0.75, 0.995, matte));
+
+  // edge band and outward normal from the wide matte
+  vec2 tx = 1.0 / uShapeSize;
+  vec2 g = vec2(texture(uShape, s + vec2(tx.x, 0.0)).g - texture(uShape, s - vec2(tx.x, 0.0)).g,
+                texture(uShape, s + vec2(0.0, tx.y)).g - texture(uShape, s - vec2(0.0, tx.y)).g);
+  vec2 nrm = vec2(-g.x, g.y);
+  nrm /= max(length(nrm), 1e-4);
+  float band = clamp((1.0 - shape.g) * 2.2, 0.0, 1.0);
+
+  // surface normal from the depth field
+  float dzx = texture(uShape, s + vec2(tx.x, 0.0)).r - texture(uShape, s - vec2(tx.x, 0.0)).r;
+  float dzy = texture(uShape, s + vec2(0.0, tx.y)).r - texture(uShape, s - vec2(0.0, tx.y)).r;
+  vec3 N = normalize(vec3(-dzx * 9.0, dzy * 9.0, 1.0));
+  vec3 L = normalize(vec3(uKey, 1.0));
+  float spec = pow(max(dot(N, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 22.0);
+  float fw = 1.0 - smoothstep(0.55, 1.05, length((s - uFace.xy) / uFace.zw));
+  c = 1.0 - (1.0 - c) * (1.0 - uSun * spec * 0.09 * (0.35 + 0.65 * fw));
+  c *= mix(vec3(1.0), vec3(1.03, 1.008, 0.978), clamp(dot(N, L), 0.0, 1.0));
+  // light wrap: the bright set bleeds softly into the silhouette
+  c = mix(c, 1.0 - (1.0 - c) * (1.0 - bg * 0.7), band * (0.28 + 0.6 * (1.0 - matte)));
+  // warm rim from the window side
+  float rim = band * pow(max(dot(nrm, uLight), 0.0), 1.5) * uRim;
+  c = 1.0 - (1.0 - c) * (1.0 - uRimCol * rim);
+
+  vec3 col = mix(bg, c, a);
+
+  // a few large, out-of-focus motes in front of the lens
+  vec2 q = (suv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+  vec4 fd = bokeh(q + uCam * 0.03, 1.4, 9.0, 0.3, vec2(0.2, 0.36), 0.75, uPh, 0.12, vec3(1.0), uSun);
+  col = 1.0 - (1.0 - col) * (1.0 - fd.rgb * 0.16);
+
+  vec2 vq = suv - 0.5;
+  col *= 1.0 - 0.1 * pow(dot(vq, vq) * 2.2, 1.4);
+  col += (hash12(gl_FragCoord.xy + fract(uTime * 7.13) * vec2(131.7, 71.3)) - 0.5) * 0.016;
+  col = mix(uFadeCol, col, uFade);
+  o = vec4(col, shape.r * a);   // alpha carries depth for the focus pull
+}`;
+
+// Intro only: depth-aware golden-angle lens blur with highlight-weighted bokeh and an aperture bloom.
+const FS_POST = `#version 300 es
+precision highp float;
+uniform sampler2D uScene;
+uniform vec2 uRes;
+uniform float uBlur, uFocusD, uBloom;
+out vec4 o;
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec4 c0 = texture(uScene, uv);
+  float coc = uBlur * (0.3 + 0.7 * abs(c0.a - uFocusD));
+  vec3 col = c0.rgb;
+  if (coc > 0.4) {
+    vec3 acc = vec3(0.0); float ws = 0.0;
+    for (int i = 0; i < 40; i++) {
+      float fi = float(i) + 0.5;
+      float th = fi * 2.39996323;
+      vec2 off = vec2(cos(th), sin(th)) * sqrt(fi / 40.0) * coc / uRes;
+      vec3 s = texture(uScene, uv + off).rgb;
+      float w = 1.0 + 2.5 * smoothstep(0.72, 1.0, dot(s, vec3(0.2126, 0.7152, 0.0722)));
+      acc += s * w; ws += w;
+    }
+    col = acc / ws;
+  }
+  col = col * (1.0 + 0.22 * uBloom) + uBloom * 0.4 * smoothstep(0.55, 1.0, col);
+  o = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+// ---------------------------------------------------------------------------
+// Colour helpers (sRGB -> CIELAB for keying, HSL for the palette)
+// ---------------------------------------------------------------------------
+const LIN = new Float32Array(256);
+for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+const labF = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+function toLab(r, g, b, out) {
+  const R = LIN[r], G = LIN[g], B = LIN[b];
+  const fx = labF((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+  const fy = labF(0.2126 * R + 0.7152 * G + 0.0722 * B);
+  const fz = labF((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+  out[0] = 116 * fy - 16; out[1] = 500 * (fx - fy); out[2] = 200 * (fy - fz);
+}
+const CW2 = 1.69; // chroma counts a little more than lightness: dark hair and a dark backdrop differ mostly in tint
+const dE = (l1, a1, b1, l2, a2, b2) => Math.sqrt((l1 - l2) ** 2 + CW2 * ((a1 - a2) ** 2 + (b1 - b2) ** 2));
+function rgb2hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, s, l];
+}
+function hsl(h, s, l) {
+  h = ((h % 1) + 1) % 1;
+  const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
+}
+
+// ---------------------------------------------------------------------------
+// Image-processing primitives
+// ---------------------------------------------------------------------------
+function blurH(src, dst, W, H, r) {
+  const inv = 1 / (2 * r + 1);
+  for (let y = 0; y < H; y++) {
+    const row = y * W; let acc = 0;
+    for (let k = -r; k <= r; k++) acc += src[row + clamp(k, 0, W - 1)];
+    for (let x = 0; x < W; x++) {
+      dst[row + x] = acc * inv;
+      acc += src[row + Math.min(W - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+    }
+  }
+}
+function blurV(src, dst, W, H, r) {
+  const inv = 1 / (2 * r + 1);
+  for (let x = 0; x < W; x++) {
+    let acc = 0;
+    for (let k = -r; k <= r; k++) acc += src[clamp(k, 0, H - 1) * W + x];
+    for (let y = 0; y < H; y++) {
+      dst[y * W + x] = acc * inv;
+      acc += src[Math.min(H - 1, y + r + 1) * W + x] - src[Math.max(0, y - r) * W + x];
+    }
+  }
+}
+// In-place separable box blur; three passes approximate a Gaussian.
+function blur(a, W, H, rx, ry, passes, tmp = new Float32Array(a.length)) {
+  for (let p = 0; p < passes; p++) {
+    if (rx > 0) { blurH(a, tmp, W, H, rx); a.set(tmp); }
+    if (ry > 0) { blurV(a, tmp, W, H, ry); a.set(tmp); }
+  }
+  return a;
+}
+// Chamfer distance to the nearest zero pixel. Off-image counts as "inside": the body continues past the crop.
+function chamfer(d, W, H) {
+  const S = Math.SQRT2;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; let v = d[i];
+    if (!v) continue;
+    if (x > 0) v = Math.min(v, d[i - 1] + 1);
+    if (y > 0) { v = Math.min(v, d[i - W] + 1); if (x > 0) v = Math.min(v, d[i - W - 1] + S); if (x < W - 1) v = Math.min(v, d[i - W + 1] + S); }
+    d[i] = v;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x; let v = d[i];
+    if (!v) continue;
+    if (x < W - 1) v = Math.min(v, d[i + 1] + 1);
+    if (y < H - 1) { v = Math.min(v, d[i + W] + 1); if (x < W - 1) v = Math.min(v, d[i + W + 1] + S); if (x > 0) v = Math.min(v, d[i + W - 1] + S); }
+    d[i] = v;
+  }
+  return d;
+}
+// Geodesic distance from the image border, where each step pays the cost of the pixel it enters.
+// Backdrop pixels cost ~0, so the flood runs through them freely and stops once it has paid its way into the subject.
+function geodesic(c, D, W, H) {
+  const S = Math.SQRT2;
+  D.fill(1e9);
+  for (let x = 0; x < W; x++) { D[x] = c[x]; D[(H - 1) * W + x] = c[(H - 1) * W + x]; }
+  for (let y = 0; y < H; y++) { D[y * W] = c[y * W]; D[y * W + W - 1] = c[y * W + W - 1]; }
+  for (let it = 0; it < 3; it++) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, ci = c[i], cd = ci * S; let v = D[i], t;
+      if (x > 0 && (t = D[i - 1] + ci) < v) v = t;
+      if (y > 0) {
+        if ((t = D[i - W] + ci) < v) v = t;
+        if (x > 0 && (t = D[i - W - 1] + cd) < v) v = t;
+        if (x < W - 1 && (t = D[i - W + 1] + cd) < v) v = t;
+      }
+      D[i] = v;
+    }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+      const i = y * W + x, ci = c[i], cd = ci * S; let v = D[i], t;
+      if (x < W - 1 && (t = D[i + 1] + ci) < v) v = t;
+      if (y < H - 1) {
+        if ((t = D[i + W] + ci) < v) v = t;
+        if (x < W - 1 && (t = D[i + W + 1] + cd) < v) v = t;
+        if (x > 0 && (t = D[i + W - 1] + cd) < v) v = t;
+      }
+      D[i] = v;
+    }
+  }
+  return D;
+}
+// Area-average downsample by an integer factor.
+function shrink(src, W, H, f) {
+  const w = Math.ceil(W / f), h = Math.ceil(H / f), out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0, n = 0;
+    for (let yy = y * f; yy < Math.min(H, y * f + f); yy++) for (let xx = x * f; xx < Math.min(W, x * f + f); xx++) { s += src[yy * W + xx]; n++; }
+    out[y * w + x] = s / n;
+  }
+  return { a: out, w, h };
+}
+
+// ---------------------------------------------------------------------------
+// Step 1: backdrop analysis (once per photo)
+// ---------------------------------------------------------------------------
+function analyze(img) {
+  const W = img.width, H = img.height, N = W * H, px = img.data;
+  const L = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N), lab = [0, 0, 0];
+  let seeThrough = 0;
+  for (let i = 0, j = 0; i < N; i++, j += 4) {
+    toLab(px[j], px[j + 1], px[j + 2], lab); L[i] = lab[0]; A[i] = lab[1]; B[i] = lab[2];
+    if (px[j + 3] < 250) seeThrough++;
+  }
+  const an = { W, H, N, px, L, A, B };
+  if (seeThrough > N * 0.02) { // already a cut-out PNG: use its own alpha; the plate equals the photo, so nothing is unmixed
+    return Object.assign(an, { ownAlpha: true, plate: new Uint8Array(px.buffer), alpha: new Float32Array(N), tmp: new Float32Array(N) });
+  }
+
+  // Texture = smaller eigenvalue of the local structure tensor. Straight edges (blind slats, seams) score ~0,
+  // hair strands crossing in every direction score high, so similar-coloured hair is not mistaken for backdrop.
+  const xx = new Float32Array(N), yy = new Float32Array(N), xy = new Float32Array(N), tmp = new Float32Array(N);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    const gx = (L[y * W + Math.min(W - 1, x + 1)] - L[y * W + Math.max(0, x - 1)]) / 2;
+    const gy = (L[Math.min(H - 1, y + 1) * W + x] - L[Math.max(0, y - 1) * W + x]) / 2;
+    xx[i] = gx * gx; yy[i] = gy * gy; xy[i] = gx * gy;
+  }
+  blur(xx, W, H, 2, 2, 1, tmp); blur(yy, W, H, 2, 2, 1, tmp); blur(xy, W, H, 2, 2, 1, tmp);
+  const tex = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const m = (xx[i] + yy[i]) / 2, d = Math.sqrt(((xx[i] - yy[i]) / 2) ** 2 + xy[i] ** 2);
+    tex[i] = Math.sqrt(Math.max(0, m - d));
+  }
+
+  // Backdrop samples: top-left, top-centre and top-right patches. A patch that disagrees with
+  // the other two (hair touching the top edge) is dropped.
+  const s = Math.max(6, Math.round(Math.min(W, H) * 0.06));
+  const patches = [[1, 1], [Math.round((W - s) / 2), 1], [W - s - 1, 1]].map(([x0, y0]) => {
+    const idx = []; let l = 0, a = 0, b = 0;
+    for (let y = y0; y < y0 + s; y++) for (let x = x0; x < x0 + s; x++) { const i = y * W + x; idx.push(i); l += L[i]; a += A[i]; b += B[i]; }
+    return { idx, l: l / idx.length, a: a / idx.length, b: b / idx.length };
+  });
+  const pd = (p, q) => dE(p.l, p.a, p.b, q.l, q.a, q.b);
+  let kept = patches.filter((p, k) => {
+    const [q, r] = patches.filter((_, j) => j !== k);
+    return !(pd(q, r) < 8 && pd(p, q) > 14 && pd(p, r) > 14);
+  });
+  const samples = kept.flatMap(p => p.idx);
+
+  // k-means (k=3, farthest-point init) so striped or graduated backdrops get several reference colours.
+  const meanOf = ids => { let l = 0, a = 0, b = 0; for (const i of ids) { l += L[i]; a += A[i]; b += B[i]; } return [l / ids.length, a / ids.length, b / ids.length]; };
+  const C = [meanOf(samples)];
+  while (C.length < 3) {
+    let best = -1, bi = samples[0];
+    for (const i of samples) { const d = Math.min(...C.map(c => dE(L[i], A[i], B[i], c[0], c[1], c[2]))); if (d > best) { best = d; bi = i; } }
+    C.push([L[bi], A[bi], B[bi]]);
+  }
+  let sigma = 0;
+  for (let it = 0; it < 8; it++) {
+    const acc = C.map(() => [0, 0, 0, 0]); sigma = 0;
+    for (const i of samples) {
+      let bk = 0, bd = 1e9;
+      C.forEach((c, k) => { const d = dE(L[i], A[i], B[i], c[0], c[1], c[2]); if (d < bd) { bd = d; bk = k; } });
+      const t = acc[bk]; t[0] += L[i]; t[1] += A[i]; t[2] += B[i]; t[3]++; sigma += bd * bd;
+    }
+    acc.forEach((t, k) => { if (t[3]) C[k] = [t[0] / t[3], t[1] / t[3], t[2] / t[3]]; });
+    sigma = Math.sqrt(sigma / samples.length);
+  }
+  const dG = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let d = 1e9;
+    for (const c of C) d = Math.min(d, dE(L[i], A[i], B[i], c[0], c[1], c[2]));
+    dG[i] = d;
+  }
+
+  // Conservative flood from the border (tight colour, low texture) marks pixels that are surely backdrop.
+  const T1 = Math.max(5, 2.5 * sigma + 3), TX1 = 2;
+  const sure = new Uint8Array(N), q = new Int32Array(N); let qh = 0, qt = 0;
+  const ok = i => dG[i] < T1 && tex[i] < TX1;
+  const seed = i => { if (!sure[i] && ok(i)) { sure[i] = 1; q[qt++] = i; } };
+  for (let x = 0; x < W; x++) { seed(x); seed((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { seed(y * W); seed(y * W + W - 1); }
+  while (qh < qt) {
+    const i = q[qh++], x = i % W;
+    if (x > 0) seed(i - 1);
+    if (x < W - 1) seed(i + 1);
+    if (i >= W) seed(i - W);
+    if (i < N - W) seed(i + W);
+  }
+  const m1 = new Float32Array(N);
+  for (let i = 0; i < N; i++) m1[i] = sure[i];
+  blur(m1, W, H, 2, 2, 1, tmp);
+  for (let i = 0; i < N; i++) m1[i] = m1[i] > 0.999 ? 1 : 0; // erode 2px so edge pixels never pollute the plate
+
+  // Clean plate: what the backdrop looks like behind every pixel, by normalised convolution of the sure
+  // backdrop. The kernel is wide horizontally so it follows horizontal structure such as blinds.
+  const ch = [0, 1, 2].map(k => { const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = px[i * 4 + k] * m1[i]; return a; });
+  const den1 = Float32Array.from(m1), den2 = Float32Array.from(m1);
+  const ch2 = ch.map(a => Float32Array.from(a));
+  const rx = Math.max(4, Math.round(W * 0.05)), rw = Math.max(8, Math.round(Math.max(W, H) * 0.1));
+  for (const a of [...ch, den1]) blur(a, W, H, rx, 2, 2, tmp);
+  for (const a of [...ch2, den2]) blur(a, W, H, rw, rw, 2, tmp);
+  const mean = [0, 1, 2].map(k => { let s = 0, n = 0; for (const i of samples) { s += px[i * 4 + k]; n++; } return s / n; });
+  const plate = new Uint8Array(N * 4), dist = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let r, g, b;
+    if (den1[i] > 0.04) { r = ch[0][i] / den1[i]; g = ch[1][i] / den1[i]; b = ch[2][i] / den1[i]; }
+    else if (den2[i] > 0.005) { r = ch2[0][i] / den2[i]; g = ch2[1][i] / den2[i]; b = ch2[2][i] / den2[i]; }
+    else { [r, g, b] = mean; }
+    r = Math.round(r); g = Math.round(g); b = Math.round(b);
+    plate[i * 4] = r; plate[i * 4 + 1] = g; plate[i * 4 + 2] = b; plate[i * 4 + 3] = 255;
+    toLab(r, g, b, lab);
+    dist[i] = dE(L[i], A[i], B[i], lab[0], lab[1], lab[2]);
+  }
+  // How textured each neighbourhood is: pockets inside hair are, the corners between neck and shoulders are not.
+  const rd = Math.max(4, Math.round(0.045 * Math.max(W, H)));
+  const texD = blur(Float32Array.from(tex), W, H, rd, rd, 2, tmp);
+  Object.assign(an, { tex, texD, dist, plate, cost: new Float32Array(N), D: new Float32Array(N), alpha: new Float32Array(N), tmp });
+  return an;
+}
+
+// Clear specks of backdrop texture left floating away from the subject.
+function dropIslands(alpha, W, H, minArea) {
+  const N = W * H, lab = new Int32Array(N), q = new Int32Array(N), small = [];
+  for (let s = 0, id = 0; s < N; s++) {
+    if (lab[s] || alpha[s] < 0.05) continue;
+    let qh = 0, qt = 0; lab[s] = ++id; q[qt++] = s;
+    const visit = j => { if (!lab[j] && alpha[j] >= 0.05) { lab[j] = id; q[qt++] = j; } };
+    while (qh < qt) {
+      const i = q[qh++], x = i % W;
+      if (x > 0) visit(i - 1);
+      if (x < W - 1) visit(i + 1);
+      if (i >= W) visit(i - W);
+      if (i < N - W) visit(i + W);
+    }
+    if (qt < minArea) small.push(id);
+  }
+  if (!small.length) return;
+  const drop = new Set(small);
+  for (let i = 0; i < N; i++) if (drop.has(lab[i])) alpha[i] = 0;
+}
+
+// ---------------------------------------------------------------------------
+// Step 1b: key with the user's tolerance and softness (re-run live from the sliders)
+// ---------------------------------------------------------------------------
+function key(an, tolV, softV) {
+  const { W, H, N, alpha, tmp } = an, soft = softV / 100;
+  if (an.ownAlpha) { for (let i = 0; i < N; i++) alpha[i] = an.px[i * 4 + 3] / 255; }
+  else {
+    // T: colour + texture distance still counted as backdrop. R: evidence needed for full opacity.
+    // WT: texture weight. EPS: tiny per-step cost (tie-break only). OFF: slack before opacity starts.
+    const T = 1 + tolV * 0.25, R = 3 + 10 * soft, WT = 1.5, EPS = 0.002, OFF = 1.5;
+    const { cost, D, dist, tex } = an;
+    for (let i = 0; i < N; i++) cost[i] = Math.max(0, dist[i] + WT * tex[i] - T) + EPS;
+    geodesic(cost, D, W, H);
+    for (let i = 0; i < N; i++) { const t = clamp((D[i] - OFF) / R); alpha[i] = t * t * (3 - 2 * t); }
+    // Matting refinement: an edge pixel can only be as opaque as its colour is far from the backdrop,
+    // relative to the solid subject right next to it. Strips the thin line of old backdrop off crisp edges.
+    const wF = an.wF || (an.wF = new Float32Array(N)), dF = an.dF || (an.dF = new Float32Array(N));
+    for (let i = 0; i < N; i++) { wF[i] = alpha[i] > 0.98 ? 1 : 0; dF[i] = wF[i] * dist[i]; }
+    const re = Math.max(3, Math.round(0.006 * Math.max(W, H)));
+    blur(wF, W, H, re, re, 2, tmp); blur(dF, W, H, re, re, 2, tmp);
+    for (let i = 0; i < N; i++) {
+      if (wF[i] > 0.995 || wF[i] < 0.02) continue; // only the band along the outline
+      const cap = clamp(dist[i] / Math.max(1, 0.85 * dF[i] / wF[i]));
+      if (cap < alpha[i]) alpha[i] = cap;
+    }
+    // Close the matte: shadowed hair that matches the backdrop can be reached through a gap between
+    // strands. Pockets narrower than ~2.5% of the frame are filled; reading as hair beats a see-through hole.
+    // Only pixels well inside the closed shape are filled, so the fine fringe along the outline keeps its detail.
+    const rc = Math.max(3, Math.round(0.02 * Math.max(W, H)));
+    const d = an.close || (an.close = new Float32Array(N));
+    for (let i = 0; i < N; i++) d[i] = alpha[i] > 0.5 ? 0 : 1e6;
+    chamfer(d, W, H);                                          // distance to the subject
+    for (let i = 0; i < N; i++) d[i] = d[i] <= rc ? 1e6 : 0;   // dilate by rc
+    chamfer(d, W, H);                                          // depth inside the dilated shape
+    // Hair pockets sit above the chin; below it, concave corners (neck, shoulders) are real backdrop.
+    const face = findFace(an, alpha), chin = face.fy + 0.9 * face.fry, ramp = 0.03 * H;
+    for (let y = 0; y < H; y++) {
+      const above = 1 - smooth(chin - ramp, chin, y);
+      if (!above) continue;
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x, f = smooth(rc, rc * 1.6, d[i]) * smooth(0.8, 1.15, an.texD[i]) * above;
+        if (f > alpha[i]) alpha[i] = f;
+      }
+    }
+    dropIslands(alpha, W, H, N * 0.002);
+  }
+  const r = Math.round(soft * 3 * Math.max(1, Math.max(W, H) / 1000));
+  if (r > 0) blur(alpha, W, H, r, r, 2, tmp);
+  return alpha;
+}
+
+// ---------------------------------------------------------------------------
+// Step 2: face, depth field, rim field and palette from the matte
+// ---------------------------------------------------------------------------
+// Face ellipse from skin-tone moments in the upper part of the subject (pixel units).
+function findFace(an, alpha) {
+  const { W, H, px } = an;
+  let yTop = 0;
+  find: for (let y = 0; y < H; y++) for (let x = Math.round(W * 0.1); x < W * 0.9; x++) if (alpha[y * W + x] > 0.5) { yTop = y; break find; }
+  const yLim = yTop + 0.68 * (H - yTop);
+  let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sr = 0, sg = 0, sb = 0;
+  for (let y = yTop; y < yLim; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (alpha[i] < 0.6) continue;
+    const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2];
+    const Y = 0.299 * r + 0.587 * g + 0.114 * b;
+    const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+    if (Y > 45 && cb > 77 && cb < 127 && cr > 133 && cr < 173) { n++; sx += x; sy += y; sxx += x * x; syy += y * y; sr += r; sg += g; sb += b; }
+  }
+  let fx, fy, frx, fry, skin;
+  if (n > W * H * 0.004) {
+    fx = sx / n; fy = sy / n;
+    frx = Math.max(W * 0.08, 2.05 * Math.sqrt(Math.max(1, sxx / n - fx * fx)));
+    fry = Math.max(frx * 1.2, 2.0 * Math.sqrt(Math.max(1, syy / n - fy * fy)));
+    skin = [sr / n, sg / n, sb / n];
+  } else { // no skin tones found (monochrome photo etc.): passport-photo proportions
+    fx = W / 2; fy = yTop + 0.36 * (H - yTop); frx = W * 0.21; fry = frx * 1.3; skin = [205, 160, 135];
+  }
+  return { fx, fy, frx, fry, skin };
+}
+
+function buildLook(an, alpha) {
+  const { W, H, px } = an;
+  const { fx, fy, frx, fry, skin } = findFace(an, alpha);
+
+  // Low-res fields: depth (dome of the silhouette + head + face + nose) and a wide matte for the rim band.
+  const f = Math.max(1, Math.ceil(Math.max(W, H) / SHAPE_MAX));
+  const { a: am, w, h } = shrink(alpha, W, H, f);
+  const k = 1 / f, cx = fx * k, cy = fy * k, rx = frx * k, ry = fry * k;
+  const d = chamfer(am.map(v => v > 0.5 ? 1e6 : 0), w, h);
+  const raw = new Float32Array(w * h), Rb = 0.17 * w;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, e = Math.min(d[i] / Rb, 1);
+    const body = Math.sqrt(1 - (1 - e) * (1 - e));
+    const hx = (x - cx) / (rx * 1.18), hy = (y - (cy - 0.12 * ry)) / (ry * 1.28);
+    const head = Math.sqrt(Math.max(0, 1 - hx * hx - hy * hy));
+    const ex = (x - cx) / rx, ey = (y - cy) / ry;
+    const face = Math.sqrt(Math.max(0, 1 - ex * ex - ey * ey));
+    const nx = (x - cx) / (0.2 * rx), ny = (y - cy - 0.1 * ry) / (0.2 * rx);
+    const nose = Math.exp(-0.5 * (nx * nx + ny * ny));
+    raw[i] = am[i] * (0.42 * body + 0.30 * head + 0.22 * face + 0.06 * nose);
+  }
+  // Smooth it and extend it past the silhouette (normalised convolution) so edges move as one piece.
+  const den = Float32Array.from(am), r = Math.max(2, Math.round(0.022 * w)), tmp = new Float32Array(w * h);
+  blur(raw, w, h, r, r, 3, tmp); blur(den, w, h, r, r, 3, tmp);
+  let mx = 1e-6, edge = 0, en = 0;
+  for (let i = 0; i < w * h; i++) { if (den[i] > 0.01) mx = Math.max(mx, raw[i] / den[i]); }
+  for (let i = 0; i < w * h; i++) if (am[i] > 0.3 && am[i] < 0.7 && den[i] > 0.01) { edge += raw[i] / den[i]; en++; }
+  edge = en ? edge / en / mx : 0.3;
+  const wide = blur(Float32Array.from(am), w, h, Math.max(2, Math.round(0.02 * w * 1.2)), Math.max(2, Math.round(0.02 * w * 1.2)), 3, tmp);
+  const shape = new Float32Array(w * h * 2);
+  for (let i = 0; i < w * h; i++) {
+    const v = den[i] > 0.01 ? raw[i] / den[i] / mx : edge;
+    shape[i * 2] = edge + (v - edge) * smooth(0, 0.05, den[i]);
+    shape[i * 2 + 1] = wide[i];
+  }
+  const focal = shape[(Math.min(h - 1, Math.round(cy)) * w + Math.min(w - 1, Math.round(cx))) * 2];
+
+  // Palette harmonised with the clothing (bottom rows of the subject) and the skin.
+  let cn = 0, cr = 0, cg = 0, cbl = 0;
+  for (let y = Math.floor(H * 0.86); y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (alpha[i] > 0.95) { cn++; cr += px[i * 4]; cg += px[i * 4 + 1]; cbl += px[i * 4 + 2]; }
+  }
+  const cloth = cn > 50 ? [cr / cn, cg / cn, cbl / cn] : skin;
+  const [hc, scl] = rgb2hsl(...cloth), [hs] = rgb2hsl(...skin);
+  const sat = Math.min(scl, 0.7), warm = sat < 0.12 ? hs : hc;
+  const pal = {
+    uC0: hsl(hs, 0.5, 0.94),
+    uC1: hsl(warm, 0.36 + 0.2 * sat, 0.82),
+    uC2: hsl(warm - 0.01, 0.26 + 0.12 * sat, 0.62),
+    uB1: hsl(warm + 0.03, 0.85, 0.82),
+    uB2: hsl(hs - 0.02, 0.6, 0.9),
+    uB3: hsl(warm + 0.5, 0.25, 0.8),
+    uSun: hsl(warm + 0.01, 1.0, 0.95),
+  };
+
+  return {
+    shape, sw: w, sh: h, focal, pal,
+    face: [fx / W, fy / H, frx / W, fry / H],
+    neckY: Math.min(0.97, (fy + fry) / H),
+    pivot: [fx / W, 1],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// WebGL
+// ---------------------------------------------------------------------------
+let gl = null, P = {}, TX = {}, FB = {};
+function initGL() {
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+  if (!gl) throw new Error('This browser or device does not support WebGL 2.');
+  P = { bg: program(FS_BG), comp: program(FS_COMP), post: program(FS_POST) };
+  TX = {}; FB = {};
+  gl.bindVertexArray(gl.createVertexArray());
+}
+function program(fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error('Shader failed to compile: ' + gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('Shader failed to link: ' + gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name] = gl.getUniformLocation(p, info.name); }
+  return { p, u };
+}
+function texture(old, w, h, ifmt, fmt, type, data, mip = false) {
+  if (old) gl.deleteTexture(old);
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+  return t;
+}
+function target(old, w, h) {
+  if (old && old.w === w && old.h === h) return old;
+  dropTarget(old);
+  const tex = texture(null, w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { fb, tex, w, h };
+}
+function dropTarget(t) { if (t) { gl.deleteFramebuffer(t.fb); gl.deleteTexture(t.tex); } }
+function pass(prog, fb, w, h, uniforms, textures) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb ? fb.fb : null);
+  gl.viewport(0, 0, w, h);
+  gl.useProgram(prog.p);
+  Object.entries(textures).forEach(([name, t], unit) => {
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    if (prog.u[name]) gl.uniform1i(prog.u[name], unit);
+  });
+  for (const [name, v] of Object.entries(uniforms)) {
+    const loc = prog.u[name];
+    if (!loc) continue;
+    if (typeof v === 'number') gl.uniform1f(loc, v);
+    else [, , gl.uniform2fv, gl.uniform3fv, gl.uniform4fv][v.length].call(gl, loc, v);
+  }
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+function uploadPhoto() {
+  TX.photo = texture(TX.photo, photo.w, photo.h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, photo.rgba, true);
+  TX.plate = texture(TX.plate, an.W, an.H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, an.plate);
+}
+function uploadLook() {
+  const m = new Uint8Array(an.N);
+  for (let i = 0; i < an.N; i++) m[i] = Math.round(an.alpha[i] * 255);
+  TX.matte = texture(TX.matte, an.W, an.H, gl.R8, gl.RED, gl.UNSIGNED_BYTE, m);
+  TX.shape = texture(TX.shape, look.sw, look.sh, gl.RG16F, gl.RG, gl.FLOAT, look.shape);
+}
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+let photo = null, an = null, look = null, ready = false, loadToken = 0;
+let raf = 0, last = 0, clock = 0, introT = 0, loopT = 0;
+let rekeyPending = false, matteView = false, exporting = null;
+const spring = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
+const tol = $('tol'), soft = $('soft');
+
+function resize() {
+  let w, h;
+  if (exporting) { w = exporting.w; h = exporting.h; }
+  else {
+    const dpr = Math.min(window.devicePixelRatio || 1, DPR_MAX);
+    w = Math.max(2, Math.round(innerWidth * dpr)); h = Math.max(2, Math.round(innerHeight * dpr));
+  }
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  if (gl && !gl.isContextLost()) FB.bg = target(FB.bg, Math.ceil(w / 2), Math.ceil(h / 2));
+}
+
+// Portrait placement: as tall as the frame allows, bottom edge just below the frame so the bust is never cut short.
+function subjectRect(W, H) {
+  const ar = photo.w / photo.h;
+  let h = H * 0.94, w = h * ar;
+  const maxW = W * (W > H ? 0.9 : 0.98);
+  if (w > maxW) { w = maxW; h = w / ar; }
+  return [(W - w) / 2, -0.03 * h, w, h];
+}
+
+// Critically-damped-ish spring (zeta 0.78) driven by the pointer; target returns to 0 when the pointer leaves.
+const K = 42, DAMP = 2 * Math.sqrt(K) * 0.78;
+function stepSpring(dt) {
+  const n = Math.ceil(dt / (1 / 240)), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    spring.vx += (K * (spring.tx - spring.x) - DAMP * spring.vx) * h; spring.x += spring.vx * h;
+    spring.vy += (K * (spring.ty - spring.y) - DAMP * spring.vy) * h; spring.y += spring.vy * h;
+  }
+}
+
+function render() {
+  const W = canvas.width, H = canvas.height;
+  const ph = 2 * Math.PI * loopT / LOOP;
+  const motion = reduceMotion ? 0.35 : 1;
+  // live view drifts a little less regularly; the export stays strictly periodic
+  const organic = exporting ? 1 : 1 + 0.22 * Math.sin(2 * Math.PI * clock / 17.3);
+  const ix = Math.sin(ph) + 0.12 * Math.sin(3 * ph + 0.7), iy = 0.5 * Math.sin(2 * ph) + 0.1 * Math.sin(ph + 1.9);
+  const cam = [(0.42 * organic * ix + spring.x) * motion, (0.42 * organic * iy + spring.y) * motion];
+  const rect = subjectRect(W, H);
+  const asp = W / H;
+  const sunPos = [-(asp * 0.5 + 0.15), 0.62];
+  const pal = look.pal;
+
+  pass(P.bg, FB.bg, FB.bg.w, FB.bg.h, { uRes: [FB.bg.w, FB.bg.h], uCam: cam, uSunPos: sunPos, uPh: ph, ...pal }, {});
+
+  // intro choreography
+  const ti = Math.min(introT / INTRO, 1);
+  const usePost = introT < INTRO;
+  const zoom = 1 + 0.035 * (1 - easeOut(Math.min(introT / 2.4, 1))) * motion;
+  const breath = 0.5 - 0.5 * Math.cos(ph + 0.4 * Math.sin(ph)); // quicker inhale, slower exhale
+  const theta = 2.3 + 0.38 * Math.sin(ph + 0.6);
+  const warmMix = 0.5 + 0.5 * Math.sin(ph + 2.2);
+  const rimCol = pal.uSun.map((v, i) => (v + ([1, 0.96, 0.9][i] - v) * warmMix) * 0.95);
+
+  if (usePost) FB.scene = target(FB.scene, W, H);
+  else if (FB.scene) { dropTarget(FB.scene); FB.scene = null; }
+
+  pass(P.comp, usePost ? FB.scene : null, W, H, {
+    uRes: [W, H], uRect: rect, uZoom: zoom, uPhotoSize: [photo.w, photo.h], uShapeSize: [look.sw, look.sh],
+    uPar: [cam[0] * PARALLAX * H / rect[2], -cam[1] * PARALLAX * H / rect[3]],
+    uFocal: look.focal, uBreath: 0.0065 * breath * motion, uPivot: look.pivot, uNeckY: look.neckY, uFace: look.face,
+    uLight: [Math.cos(theta), Math.sin(theta)], uRim: 0.85 + 0.15 * Math.sin(2 * ph + 1.1), uRimCol: rimCol,
+    uKey: [-0.35 + 0.3 * Math.cos(ph + 0.9), 0.32 + 0.12 * Math.sin(ph)],
+    uSun: pal.uSun, uCam: cam, uPh: ph, uTime: clock,
+    uFade: smooth(0, 0.22, introT), uFadeCol: [0.97, 0.95, 0.91],
+    uMatteView: matteView ? 1 : 0, uCubic: rect[3] / photo.h > 1.02 ? 1 : 0,
+  }, { uBg: FB.bg.tex, uPhoto: TX.photo, uMatte: TX.matte, uShape: TX.shape, uPlate: TX.plate });
+
+  if (usePost) {
+    pass(P.post, null, W, H, {
+      uRes: [W, H],
+      uBlur: (1 - easeInOut(ti)) * 0.03 * H,
+      uFocusD: look.focal * easeOut(ti),
+      uBloom: 0.35 * Math.sin(Math.PI * Math.min(introT / 1.7, 1)) ** 2,
+    }, { uScene: FB.scene.tex });
+  }
+}
+
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  const dt = last ? Math.min(0.05, Math.max(0, (now - last) / 1000)) : 0;
+  last = now;
+  if (!ready || !gl || gl.isContextLost()) return;
+  if (rekeyPending) { rekeyPending = false; rekey(); }
+  clock += dt; introT += dt;
+  if (exporting && exporting.rec) {
+    if (exporting.start < 0) exporting.start = now;
+    const t = (now - exporting.start) / 1000;
+    if (t >= LOOP) { exporting.rec.stop(); exporting.rec = null; return; }
+    loopT = t;
+    $('recText').textContent = `Recording ${t.toFixed(1)} / ${LOOP}s`;
+  } else loopT = (loopT + dt) % LOOP;
+  stepSpring(dt);
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// Photo loading
+// ---------------------------------------------------------------------------
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(Object.assign(new Error('The image could not be decoded.'), { missing: true }));
+    img.src = url;
+  });
+}
+function pixels(img, maxSide) {
+  const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(img, 0, 0, w, h);
+  return x.getImageData(0, 0, w, h); // throws SecurityError for pages opened from disk
+}
+const nextPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+async function ingest(img) {
+  const token = ++loadToken;
+  if (!img.naturalWidth || !img.naturalHeight) throw new Error('That image has no pixels.');
+  toast('Separating you from the backdrop…', 0);
+  await nextPaint();
+  const cap = Math.min(TEX_MAX, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const full = pixels(img, cap);
+  const proc = Math.max(img.naturalWidth, img.naturalHeight) <= PROC_MAX && full.width === img.naturalWidth ? full : pixels(img, PROC_MAX);
+  const nextAn = analyze(proc);
+  key(nextAn, +tol.value, +soft.value);
+  const nextLook = buildLook(nextAn, nextAn.alpha);
+  if (token !== loadToken) return;
+  // commit only once everything succeeded, so a bad file never leaves the previous portrait half-replaced
+  photo = { w: full.width, h: full.height, rgba: new Uint8Array(full.data.buffer) };
+  an = nextAn; look = nextLook;
+  uploadPhoto(); uploadLook();
+  if (!img.src.startsWith('blob:')) $('fallbackImg').src = img.src; // blob URLs are revoked after loading
+  ready = true; introT = 0; loopT = 0;
+  document.body.classList.add('ready');
+  hideDrop();
+  toast('');
+  wake();
+}
+function rekey() {
+  key(an, +tol.value, +soft.value);
+  look = buildLook(an, an.alpha);
+  uploadLook();
+}
+
+async function loadFile(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { showDrop('That file isn’t an image. Try a JPG, PNG or WebP photo.'); return; }
+  const url = URL.createObjectURL(file);
+  try { await ingest(await loadImage(url)); }
+  catch (err) { console.error(err); showDrop(err.missing ? 'That image could not be opened. Try a JPG, PNG or WebP photo.' : 'Something went wrong while processing that photo: ' + err.message); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+let toastTimer = 0;
+function toast(msg, ms = 3200) {
+  const t = $('toast');
+  clearTimeout(toastTimer);
+  t.textContent = msg; t.classList.toggle('show', !!msg);
+  if (msg && ms) toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+function showDrop(err) {
+  const e = $('dropErr');
+  e.hidden = !err; e.textContent = err || '';
+  $('drop').hidden = false;
+  toast('');
+}
+function hideDrop() { $('drop').hidden = true; $('drop').classList.remove('dragging'); }
+
+let idleTimer = 0;
+function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(rest, 2600);
+}
+function rest() {
+  const a = document.activeElement;
+  const busy = !$('drawer').hidden || (a && a !== document.body && a.closest('.hud') && a.matches(':focus-visible'));
+  if (busy) { idleTimer = setTimeout(rest, 2600); return; }
+  document.body.classList.add('idle');
+}
+
+function syncSlider(input, out, fmt) {
+  input.style.setProperty('--p', input.value + '%');
+  out.textContent = fmt(+input.value);
+}
+
+async function exportVideo() {
+  if (exporting || !ready) return;
+  const types = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4;codecs=avc1', 'video/mp4'];
+  const mime = window.MediaRecorder && canvas.captureStream && types.find(t => MediaRecorder.isTypeSupported(t));
+  if (!mime) { toast('This browser can’t record canvas video. Try Chrome, Edge or Firefox.', 5000); return; }
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  const ar = innerWidth / innerHeight, even = v => Math.round(v / 2) * 2;
+  exporting = { w: ar >= 1 ? 1920 : even(1920 * ar), h: ar >= 1 ? even(1920 / ar) : 1920, start: -1, rec: null };
+  for (const b of document.querySelectorAll('.hud button')) b.disabled = true;
+  Object.assign(spring, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 });
+  introT = INTRO + 1;
+  resize();
+  $('rec').hidden = false;
+  document.body.classList.add('exporting');
+  let stream;
+  try {
+    stream = canvas.captureStream(60);
+    const chunks = [];
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16e6 });
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    const stopped = new Promise((res, rej) => { rec.onstop = res; rec.onerror = e => rej(e.error || new Error('Recording failed.')); });
+    rec.start();
+    exporting.rec = rec;
+    await stopped;
+    const blob = new Blob(chunks, { type: mime.split(';')[0] });
+    if (!blob.size) throw new Error('The recorder produced an empty file.');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `portrait-loop-${exporting.w}x${exporting.h}.${ext}`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast(ext === 'webm' ? 'Saved a 6s loop (.webm)' : 'This browser records MP4 only, so the loop was saved as .mp4', 4000);
+  } catch (err) {
+    console.error(err);
+    if (exporting.rec && exporting.rec.state !== 'inactive') exporting.rec.stop();
+    toast('Export failed: ' + err.message, 5000);
+  } finally {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    exporting = null;
+    resize();
+    $('rec').hidden = true;
+    document.body.classList.remove('exporting');
+    for (const b of document.querySelectorAll('.hud button')) b.disabled = false;
+    wake();
+  }
+}
+
+function fail(err) {
+  console.error(err);
+  ready = false;
+  cancelAnimationFrame(raf);
+  $('fallbackMsg').textContent = ' ' + (err && err.message ? err.message : String(err)) + ' Try an up-to-date Chrome, Edge, Firefox or Safari with hardware acceleration turned on.';
+  const img = $('fallbackImg');
+  img.hidden = !img.getAttribute('src');
+  $('drop').hidden = true;
+  $('fallback').hidden = false;
+}
+
+function wire() {
+  const file = $('file');
+  $('pickBtn').onclick = () => file.click();
+  // once a portrait is live, the overlay can be dismissed without picking anything
+  $('drop').onclick = e => { if (ready && e.target.id === 'drop') hideDrop(); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && ready && !$('drop').hidden) hideDrop(); });
+  $('changeBtn').onclick = () => file.click();
+  file.onchange = () => { loadFile(file.files[0]); file.value = ''; };
+  $('replayBtn').onclick = () => { introT = 0; };
+  $('exportBtn').onclick = exportVideo;
+  $('calBtn').onclick = () => {
+    const d = $('drawer'), open = d.hidden;
+    d.hidden = !open; $('calBtn').setAttribute('aria-expanded', String(open)); wake();
+  };
+  $('matteBox').onchange = e => { matteView = e.target.checked; };
+  const tolFmt = v => Math.round(v), softFmt = v => Math.round(v);
+  syncSlider(tol, $('tolOut'), tolFmt); syncSlider(soft, $('softOut'), softFmt);
+  tol.oninput = () => { syncSlider(tol, $('tolOut'), tolFmt); if (an) rekeyPending = true; };
+  soft.oninput = () => { syncSlider(soft, $('softOut'), softFmt); if (an) rekeyPending = true; };
+
+  const aim = e => {
+    if (exporting) return;
+    spring.tx = clamp((e.clientX / innerWidth) * 2 - 1, -1, 1);
+    spring.ty = clamp(-((e.clientY / innerHeight) * 2 - 1), -1, 1);
+  };
+  const center = () => { spring.tx = 0; spring.ty = 0; };
+  addEventListener('pointermove', e => { aim(e); wake(); }, { passive: true });
+  addEventListener('pointerdown', e => { aim(e); wake(); }, { passive: true });
+  addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') center(); });
+  addEventListener('pointercancel', center);
+  document.addEventListener('mouseout', e => { if (!e.relatedTarget) center(); });
+  addEventListener('blur', center);
+  addEventListener('keydown', wake);
+  addEventListener('focusin', wake);
+  addEventListener('resize', resize);
+
+  let depth = 0;
+  const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; $('drop').hidden = false; $('drop').classList.add('dragging'); });
+  addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  addEventListener('dragleave', e => {
+    if (!hasFiles(e) || --depth > 0) return;
+    depth = 0; $('drop').classList.remove('dragging');
+    if (ready) hideDrop();
+  });
+  addEventListener('drop', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); depth = 0; $('drop').classList.remove('dragging');
+    const f = e.dataTransfer.files[0];
+    if (f) loadFile(f); else if (ready) hideDrop();
+  });
+
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Graphics were reset. Restoring…', 0); }, false);
+  canvas.addEventListener('webglcontextrestored', () => {
+    try {
+      initGL(); resize();
+      if (photo && an && look) { uploadPhoto(); uploadLook(); }
+      toast('');
+    } catch (err) { fail(err); }
+  }, false);
+}
+
+async function boot() {
+  wire();
+  try { initGL(); } catch (err) { $('fallbackImg').src = PHOTO_URL; return fail(err); }
+  resize();
+  raf = requestAnimationFrame(frame);
+  let img;
+  try { img = await loadImage(PHOTO_URL); }
+  catch { showDrop(); return; } // no bound photo next to this page: start with the picker
+  try { await ingest(img); }
+  catch (err) {
+    console.error(err);
+    showDrop(err && err.name === 'SecurityError'
+      ? `Found ${PHOTO_URL}, but browsers block reading a photo's pixels when a page is opened straight from disk. Drop the photo here, or serve this folder (python3 -m http.server) and reload.`
+      : 'Something went wrong while processing the photo: ' + (err && err.message));
+  }
+}
+boot();
+})();
+</script>
+</body>
+</html>

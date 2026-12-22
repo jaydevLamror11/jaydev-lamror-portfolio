@@ -326,7 +326,6 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 .sheet dd{font-size:16px}
 .sheet dd span{color:var(--muted)}
 .org{display:inline-flex;align-items:center;gap:10px;margin-bottom:6px;transition:color .25s}
-.org img{width:28px;height:28px;border-radius:7px;object-fit:contain;background:#fff}
 .sheet .org .org-name{color:var(--text);border-bottom:1px solid var(--line-2);transition:border-color .25s}
 .org svg{width:14px;height:14px;color:var(--dim);transition:color .25s}
 .org:hover .org-name{border-color:var(--accent)}
@@ -364,7 +363,7 @@ footer a:hover{color:var(--text)}
   .sec-head,.about{grid-template-columns:1fr;gap:16px}
   .sec-head{margin-bottom:48px}
   .about{gap:40px}
-  .product{grid-template-columns:1fr;min-height:0}
+  .product{grid-template-columns:minmax(0,1fr);min-height:0}
   .product-visual,.product.flip .product-visual{order:2;border:0;border-top:1px solid var(--line)}
   .product.flip .product-info{order:1}
   .proof-head{grid-template-columns:1fr;gap:28px}
@@ -683,7 +682,7 @@ footer a:hover{color:var(--text)}
     <div class="about-text reveal">
       <p class="about-lead">Student, founder, <em>footballer.</em></p>
       <p>I&rsquo;m <strong>Jaydev Lamror</strong>, a first-year B.Tech Computer Science student at Newton School of Technology, Rishihood University.</p>
-      <p>I&rsquo;m building <strong>NyayLink</strong> to make legal help easier to reach; it won 1st place at CONSTRUCT 2.0. I also founded <strong>FasalNiti</strong> to help Indian farmers earn more from every harvest.</p>
+      <p>I&rsquo;m the CFO of <strong>NyayLink</strong>, which we&rsquo;re building to make legal help easier to reach; it won 1st place at CONSTRUCT 2.0. I also founded <strong>FasalNiti</strong> to help Indian farmers earn more from every harvest.</p>
       <p>I&rsquo;m most interested in AI, software engineering and building practical products. I learn fastest by shipping real things and fixing what breaks.</p>
     </div>
 
@@ -695,8 +694,8 @@ footer a:hover{color:var(--text)}
       <div><dt class="mono">Sport</dt><dd><strong class="hl">National-level footballer</strong><span>All India IPSC U-19 Tournament (2024), plus state and district level</span><span>Also plays cricket and swims</span></dd></div>
       <div><dt class="mono">Interests</dt><dd>Debating</dd></div>
       <div><dt class="mono">Roles</dt><dd>
+        <span>CFO, NyayLink</span>
         <a class="org" href="https://www.linkedin.com/company/arthakram/" target="_blank" rel="noopener noreferrer">
-          <img src="arthakram-logo.png" alt="" width="28" height="28" onerror="this.remove()">
           <span class="org-name">Core Member, Arthakram</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
         </a>
@@ -823,7 +822,7 @@ footer a:hover{color:var(--text)}
   // Reveal on scroll (also starts the FasalNiti bars)
   const io = new IntersectionObserver(entries => entries.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }), { threshold: .15 });
+  }), { rootMargin: '0px 0px -12% 0px' }); // not a ratio threshold: a card taller than the screen may never reach one
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
   // Highlight the nav link for the section in view
@@ -831,7 +830,7 @@ footer a:hover{color:var(--text)}
   const spy = new IntersectionObserver(entries => entries.forEach(e => {
     if (e.isIntersecting) links.forEach(a => a.classList.toggle('active', a.hash === '#' + e.target.id));
   }), { rootMargin: '-45% 0px -50% 0px' });
-  document.querySelectorAll('section[id]').forEach(s => spy.observe(s));
+  document.querySelectorAll('section').forEach(s => spy.observe(s)); // includes the hero (no id), which clears the highlight
 
   // Copy email
   const btn = document.getElementById('copy');

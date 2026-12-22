@@ -1,0 +1,59 @@
+# Portfolio plan
+
+Phase 1 (audit, fix and map) finished 2026-12-22. The visual redesign and new sections start in Phase 2.
+
+## Stack
+
+One static `index.html` with inline CSS and JS. No `package.json`, framework or build step.
+Local server: `python3 -m http.server 8765 --bind 127.0.0.1`
+
+## Asset-to-section mapping (confirmed)
+
+| File | Section |
+|---|---|
+| `jaydev-portrait.jpg` | Hero Portrait |
+| `nyaylink-field-research.jpg` | NyayLink, Exhibit A |
+| `nyaylink-advocate-chamber.jpg` | NyayLink, Exhibit B |
+| `nyaylink-team-call.jpg` | NyayLink, Exhibit C |
+| `construct-2-result.jpg` | CONSTRUCT 2.0 hackathon; NyayLink, Exhibit D |
+| *none yet* | Personal Media |
+| *none yet* | Hack Day Sonipat |
+
+There are no video files. `portrait.html` is a standalone WebGL portrait that uses `jaydev-portrait.jpg`; nothing links to it yet.
+
+## Hosted URLs and iframe headers
+
+Checked 2026-12-22. Each site was also loaded in a real iframe.
+
+| Project | URL | `X-Frame-Options` | `Content-Security-Policy` | Iframe | Note |
+|---|---|---|---|---|---|
+| FasalNiti | https://fasalniti-seva.web.app | none | none | Allowed | Titled "FasalSathi × FasalNiti", the SEVA FIRST 2026 entry |
+| DocsDrive | https://www.docsdrive.tech/ | none | none | Allowed | Opens on a "Start" screen |
+| AIRIS newsletter | https://airis-chronicle.vercel.app | none | none | Allowed | Only the login screen is public |
+| SelfCheckGPT reproduction | none | – | – | – | Link to GitHub |
+| NyayLink | https://www.nyay.link/ | none | none | Allowed | Recheck its live status before embedding |
+
+GitHub pages cannot be embedded (`X-Frame-Options: deny`).
+
+## Repos
+
+| Repo | Stack |
+|---|---|
+| [FasalNiti](https://github.com/jaydevLamror11/FasalNiti) | Next.js 16, TypeScript, Supabase, Sarvam AI |
+| [docs-drive](https://github.com/jaydevLamror11/docs-drive) | Python, FastAPI, Ollama, Next.js |
+| [SelfCheckGPT reproduction](https://github.com/jaydevLamror11/Airis-Research-Paper-Reproduction--SelfCheckGpt) | Python, requests, Qwen3 models |
+| [newletter_service](https://github.com/jaydevLamror11/newletter_service) | Next.js, Express, Prisma, Tiptap |
+
+## Phase 1 decisions
+
+- Fixed: the NyayLink card never appearing on short screens, the DocsDrive card clipped at 320px, a stale nav highlight at the top of the page, and a 404 for `arthakram-logo.png` (reference removed).
+- Jaydev's NyayLink role is **CFO**. It is shown in the About text and under Roles.
+- No new dependencies. Playwright and Puppeteer are not installed, and we are not adding them.
+- Previews will be manual desktop screenshots in `public/previews/`. FasalNiti can reuse the ones in its repo under `docs/screenshots/`.
+
+## Open before Phase 3
+
+- [ ] FasalNiti card link: GitHub only (recommended, and what the site does now) or the SEVA site
+- [ ] Photos or videos for Personal Media and Hack Day Sonipat
+- [ ] Jaydev's role in the SelfCheckGPT reproduction and the AIRIS newsletter
+- [ ] Screenshots: AIRIS Chronicle logged in (no subscriber data) and DocsDrive after "Start"
