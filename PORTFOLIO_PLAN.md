@@ -1,6 +1,6 @@
 # Portfolio plan
 
-Phase 1 (audit, fix and map) finished 2026-12-22. The visual redesign and new sections start in Phase 2.
+Phase 1 (audit, fix and map) and Phase 2 (space visuals, navigation, portrait, lightbox, gallery) finished 2026-12-22.
 
 ## Stack
 
@@ -50,6 +50,13 @@ GitHub pages cannot be embedded (`X-Frame-Options: deny`).
 - Jaydev's NyayLink role is **CFO**. It is shown in the About text and under Roles.
 - No new dependencies. Playwright and Puppeteer are not installed, and we are not adding them.
 - Previews will be manual desktop screenshots in `public/previews/`. FasalNiti can reuse the ones in its repo under `docs/screenshots/`.
+
+## Phase 2 building blocks
+
+- `space.js`: WebGL backdrop, no dependencies. Pauses on the `lightbox` event and in hidden tabs.
+- `lightbox.js`: `MediaLightbox.open(items, index)` for images and videos. Phase 4 reuses it.
+- `gallery.js`: list personal media in `PERSONAL_MEDIA`. The section stays hidden while the list is empty.
+- Section order: Home, About (with the gallery), Projects, NyayLink & Hackathons, Contact.
 
 ## Open before Phase 3
 
