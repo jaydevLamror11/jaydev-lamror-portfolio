@@ -311,12 +311,6 @@ html:not(.js) [data-live]{display:none}
 .hack dd{color:var(--muted)}
 .hack .shot{aspect-ratio:16/10}
 .hack-links{display:flex;flex-wrap:wrap;gap:12px}
-.finding{align-self:start;display:block;padding:24px;border:1px solid var(--line-2);border-radius:10px;transition:border-color .25s}
-.finding:hover{border-color:var(--c)}
-.finding b{display:block;font-size:44px;font-weight:600;letter-spacing:-.04em;line-height:1}
-.finding span{display:block;margin-top:8px;color:var(--muted);font-size:15px;line-height:1.45}
-.finding .finding-go{margin-top:16px;color:var(--text);font-weight:500}
-.finding-go span{display:inline;margin:0;color:inherit}
 
 .team{margin-top:-12px;margin-bottom:28px;color:var(--dim)}
 
@@ -339,6 +333,7 @@ html:not(.js) [data-live]{display:none}
 .org:hover svg{color:var(--accent)}
 .sheet dd>span{display:block}
 .sheet .hl{display:block;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.sheet span+.hl{margin-top:12px}
 
 /* ---------- Personal photos & videos: justified rows shaped by each file's own ratio, so nothing is cropped ---------- */
 .moments{margin-top:112px}
@@ -412,7 +407,7 @@ footer a:hover{color:var(--text)}
   .win-view iframe{width:100%;height:100%;transform:none}
   .proof .exhibits{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hack{grid-template-columns:minmax(0,1fr);gap:24px}
-  .hack .exhibits,.finding{max-width:440px}
+  .hack .exhibits{max-width:440px}
   .hero-grid{grid-template-columns:1fr;gap:40px}
   .portrait{order:-1;width:min(62vw,260px);margin:32px auto 48px}
 }
@@ -541,7 +536,7 @@ footer a:hover{color:var(--text)}
       <div><dt class="mono">Education</dt><dd>B.Tech, Computer Science<br><span>Newton School of Technology, Rishihood University</span></dd></div>
       <div><dt class="mono">Academics</dt><dd>JEE Main 2026: 95 percentile<br><span>Class XII: 95% in Physics, Chemistry and Maths</span></dd></div>
       <div><dt class="mono">Code</dt><dd>Python, Java<br><span>Git, GitHub, Supabase</span></dd></div>
-      <div><dt class="mono">Awards</dt><dd><strong class="hl">1st Place, CONSTRUCT 2.0</strong><span>With NyayLink as Team BASH, plus the Best Fresher award</span></dd></div>
+      <div><dt class="mono">Awards</dt><dd><strong class="hl">1st Place, CONSTRUCT 2.0</strong><span>With NyayLink as Team BASH, plus the Best Fresher award</span><strong class="hl">2nd Place, AIRIS Research Hackathon</strong><span>As lead of Team Who Cares, a team of four</span></dd></div>
       <div><dt class="mono">Sport</dt><dd><strong class="hl">National-level footballer</strong><span>All India IPSC U-19 Tournament (2024), plus state and district level</span><span>Also plays cricket and swims</span></dd></div>
       <div><dt class="mono">Interests</dt><dd>Debating</dd></div>
       <div><dt class="mono">Roles</dt><dd>
@@ -663,7 +658,7 @@ footer a:hover{color:var(--text)}
             <span class="p-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="6" cy="12" r="1"/><path d="M8.5 6H13l3 6-3 6H8.5M7 12h9"/><path d="m18 10 3.5 4M21.5 10 18 14"/></svg></span>
             <h3 class="p-name">Reproducing SelfCheckGPT</h3>
           </div>
-          <span class="pill on mono">AIRIS Research Hackathon</span>
+          <span class="pill on mono">2nd Place &middot; AIRIS</span>
         </div>
 
         <p class="p-tagline">Consistency Is Not Truth &mdash; Consistency tracks stability, not truth.</p>
@@ -674,7 +669,7 @@ footer a:hover{color:var(--text)}
           <li>A clean human audit (N=54) dropped ROC-AUC from a raw 0.705 to 0.556</li>
           <li>Majority voting added 7.4 pp of accuracy but recovered 0 of 13 unanimous errors</li>
         </ul>
-        <p class="team mono">Team Who Cares: Jaydev Lamror, Dhruv, Atharva Bansal, Ananyanandinii Kaul Tiwarin</p>
+        <p class="team mono">Team Who Cares: Jaydev Lamror (lead), Dhruv, Atharva Bansal, Ananyanandinii Kaul Tiwarin</p>
         <a class="jump mono" href="#airis">See the hackathon entry <span aria-hidden="true">&darr;</span></a>
 
         <div class="p-foot">
@@ -916,20 +911,21 @@ footer a:hover{color:var(--text)}
         <div>
           <h4>AIRIS Research Hackathon</h4>
           <span class="when mono">Paper 6: SelfCheckGPT</span>
+          <span class="pill on mono">2nd Place</span>
           <span class="pill on mono">Reproduced and audited</span>
         </div>
         <div>
-          <p>We reproduced the paper on two Qwen3 models, read the raw logs by hand, and found that <strong>consistency tracks stability, not truth</strong>.</p>
-          <dl class="mono"><div><dt>Team</dt><dd>Who Cares</dd></div><div><dt>Role</dt><dd>Team member</dd></div><div><dt>Stack</dt><dd>Python, Qwen3, TruthfulQA</dd></div></dl>
+          <p>I led a team of four. We reproduced the paper on two Qwen3 models, read the raw logs by hand, and found that <strong>consistency tracks stability, not truth</strong>: on 13 of 54 questions, all three samples agreed and all three were wrong.</p>
+          <dl class="mono"><div><dt>Team</dt><dd>Who Cares</dd></div><div><dt>Role</dt><dd>Team lead, team of 4</dd></div><div><dt>Stack</dt><dd>Python, Qwen3, TruthfulQA</dd></div></dl>
           <div class="hack-links">
             <a class="btn btn-solid gh" href="https://github.com/jaydevLamror11/Airis-Research-Paper-Reproduction--SelfCheckGpt" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
+            <a class="btn btn-line" href="#selfcheckgpt">See the research <span aria-hidden="true">&uarr;</span></a>
           </div>
         </div>
-        <a class="finding" href="#selfcheckgpt">
-          <b>13/54</b>
-          <span>questions where all three samples agreed, and all three were wrong</span>
-          <span class="finding-go">Read the full breakdown <span aria-hidden="true">&uarr;</span></span>
-        </a>
+        <ul class="exhibits" data-proof>
+          <li><a class="shot" href="previews/airis-result.webp"><img src="previews/airis-result.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="Results email from AI Club Rishihood University, 30 November 2026: 1st Position Team Zero Day, 2nd Position Team Who Cares, 3rd Position Team Vengeance"></a>
+            <span class="ex-tag mono">Email, recipients hidden</span><b>Official results announcement</b></li>
+        </ul>
       </li>
     </ol>
   </div>
