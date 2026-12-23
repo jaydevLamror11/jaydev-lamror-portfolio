@@ -159,6 +159,7 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 .btn svg{width:18px;height:18px;transition:transform .35s var(--ease)}
 .btn:hover{transform:translateY(-2px)}
 .btn:hover svg{transform:translateX(3px)}
+.gh:hover svg{transform:none}
 .btn-solid{background:var(--text);color:var(--bg)}
 .btn-solid:hover{background:var(--accent)}
 .btn-line{border:1px solid var(--line-2)}
@@ -176,6 +177,7 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 
 .product{display:grid;grid-template-columns:1fr 1fr;min-height:560px}
 .product+.product{margin-top:24px}
+:is(.product,.hack)[id]{scroll-margin-top:24px} /* cards slide up 24px as they appear, after the jump is measured */
 .product-info{padding:48px;display:flex;flex-direction:column}
 .product-visual{border-left:1px solid var(--line);padding:48px;display:flex;flex-direction:column;justify-content:center;background:rgba(0,0,0,.18)}
 .product.flip .product-info{order:2}
@@ -203,9 +205,6 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 .p-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:24px;border-top:1px solid var(--line)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips span{padding:4px 10px;border-radius:6px;background:rgba(255,255,255,.05);color:var(--muted)}
-.ext{display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:15px;color:var(--text);border-bottom:1px solid var(--line-2);padding-bottom:2px;transition:color .25s,border-color .25s}
-.ext:hover{color:var(--c);border-color:var(--c)}
-.ext svg{width:14px;height:14px}
 
 /* Project windows: a browser frame holding a real screenshot, the live site, or a small summary UI */
 .product.app{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
@@ -224,7 +223,7 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 .win-view{position:relative;aspect-ratio:16/10;overflow:hidden}
 .win-view img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;transition:opacity .3s}
 .live-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
-.live-actions .btn{height:46px;padding:0 20px;font-size:15px}
+:is(.live-actions,.p-foot,.hack-links) .btn{height:46px;padding:0 20px;font-size:15px}
 html:not(.js) [data-live]{display:none}
 /* live: the window takes the full card, and the site is laid out 25% larger than the frame then scaled to fit */
 .is-live.product.app{grid-template-columns:minmax(0,1fr)}
@@ -283,56 +282,41 @@ html:not(.js) [data-live]{display:none}
 .audit .sheet b{color:var(--text);font-weight:500}
 .note{margin-top:20px;color:var(--dim);font-size:12px}
 
-/* NyayLink: featured card. The visual recreates nyay.link's night-and-gold home screen and its example answer */
-.product.feature{border-color:color-mix(in srgb,var(--nayay) 24%,transparent)}
-.nl{position:relative}
-.nl-screen{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(217,183,126,.22);padding:16px 18px 54px;color:#f3ede2;
-  background:radial-gradient(120% 60% at 50% 115%,rgba(214,150,72,.42),transparent 62%),radial-gradient(50% 30% at 50% 92%,rgba(255,216,150,.18),transparent 70%),linear-gradient(180deg,#0e0c0a,#17120c 62%,#2a1c10)}
-.nl-bar{display:flex;align-items:center;justify-content:space-between}
-.nl-brand{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-size:21px;line-height:1;color:#e9cfa0}
-.nl-brand svg{width:19px;height:22px}
-.nl-lang{display:flex;align-items:center;gap:6px;padding:2px 2px 2px 9px;border-radius:999px;border:1px solid rgba(233,207,160,.3);font-size:11px;color:rgba(243,237,226,.75)}
-.nl-lang i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#e9cfa0;color:#1f1a12;font-style:normal;font-size:10px;font-weight:600}
-.nl-eyebrow{margin:28px 0 10px;text-align:center;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#c9a46a}
-.nl-h{text-align:center;font-family:var(--serif);font-size:clamp(36px,3.8vw,50px);line-height:.98;letter-spacing:-.01em;color:#e9cfa0;
-  background:linear-gradient(180deg,#f7e6c2,#d9b77e 65%,#b38a50);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.nl-ask{margin-top:24px;padding:14px;border-radius:14px;background:rgba(18,14,10,.72);border:1px solid rgba(233,207,160,.18)}
-.nl-ask-top{display:flex;align-items:center;gap:10px}
-.nl-ask-top>svg{width:18px;height:18px;flex:none;color:#e9cfa0}
-.nl-ask-top b{display:block;font-weight:500;font-size:15px;line-height:1.3}
-.nl-ask-top small{display:block;font-size:12px;line-height:1.35;color:rgba(243,237,226,.6)}
-.nl-mic{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e9cfa0;color:#1f1a12}
-.nl-mic svg{width:16px;height:16px}
-.nl-langs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
-.nl-langs span{padding:5px 0;text-align:center;border-radius:999px;border:1px solid rgba(233,207,160,.2);font-size:11.5px;color:rgba(243,237,226,.85)}
-.nl-example{position:relative;margin:-38px 16px 0;padding:16px 18px;border-radius:14px;background:#faf6ee;color:#1f1a12;box-shadow:0 24px 48px -16px rgba(0,0,0,.7)}
-.nl-lbl{display:block;font-size:11.5px;color:#6a6154}
-.nl-example blockquote{margin:6px 0 14px;padding-left:12px;border-left:2px solid #8f6a2a;font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.25}
-.nl-example dl{margin-top:8px;border-top:1px dashed rgba(31,26,18,.2)}
-.nl-example dl div{padding:9px 0;border-bottom:1px solid rgba(31,26,18,.08)}
-.nl-example dl div:last-child{border-bottom:0;padding-bottom:0}
-.nl-example dt{font-size:11.5px;color:#6a6154}
-.nl-example dd{font-size:13.5px;line-height:1.45}
-.nl .note{margin-top:18px}
-
-/* Proof of work: the CONSTRUCT 2.0 win, full width under the NyayLink card */
-.proof{grid-column:1/-1;order:3;padding:40px 48px 48px;border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(217,183,126,.05),transparent 40%)}
-.proof-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:48px;align-items:end}
-.proof-head>div>.mono{color:var(--nayay)}
-.proof h3{margin:10px 0 12px;font-size:clamp(28px,3vw,38px);font-weight:600;letter-spacing:-.03em;line-height:1.05}
-.proof-head p{color:var(--muted);max-width:520px}
-.awards{list-style:none;border-top:1px solid var(--line)}
-.awards li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
-.awards b{font-weight:500}
-.awards span{color:var(--dim)}
-/* exhibit register: one ruled entry per item, labelled like court exhibits */
-.record{list-style:none;margin-top:44px;border-top:1px solid var(--line-2)}
-.rec{display:grid;grid-template-columns:132px minmax(0,1fr) minmax(0,300px);gap:32px;align-items:start;padding:26px 0;border-bottom:1px solid var(--line)}
-.rec-tag{justify-self:start;padding:3px 9px;border:1px solid color-mix(in srgb,var(--nayay) 45%,transparent);border-radius:4px;color:var(--nayay);font-size:12px;white-space:nowrap}
-.rec-kind{display:block;margin-bottom:6px;color:var(--dim)}
-.rec h4{font-size:19px;font-weight:500;letter-spacing:-.01em;line-height:1.3;margin-bottom:6px}
-.rec p{color:var(--muted);font-size:15.5px;max-width:460px}
-.rec img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line-2);background:var(--bg-2)}
+/* ---------- NyayLink & Hackathons ---------- */
+#hackathons{border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(217,183,126,.06),transparent 900px)}
+.product.feature{border-color:color-mix(in srgb,var(--nayay) 32%,transparent);box-shadow:0 48px 96px -64px color-mix(in srgb,var(--nayay) 55%,transparent)}
+.proof{grid-column:1/-1;order:3;padding:32px 40px 40px;border-top:1px solid var(--line)}
+.proof-head{display:flex;align-items:baseline;gap:16px;margin-bottom:20px}
+.proof-head h4{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.proof-head span{color:var(--dim)}
+/* proof thumbnails show the whole file; gallery.js opens them in the lightbox */
+.exhibits{list-style:none;display:grid;gap:24px 20px}
+.proof .exhibits{grid-template-columns:repeat(4,minmax(0,1fr))}
+.exhibits b{display:block;font-weight:500;line-height:1.35}
+.exhibits p{margin-top:4px;color:var(--muted);font-size:15px;line-height:1.5}
+.ex-tag{display:block;margin:12px 0 4px;color:var(--c);font-size:12px}
+.shot{position:relative;display:block;aspect-ratio:4/3;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--bg);transition:border-color .25s}
+.shot:hover{border-color:var(--c)}
+.shot img{display:block;width:100%;height:100%;object-fit:contain}
+.sub-h{margin:96px 0 28px;font-size:clamp(28px,3vw,38px);font-weight:600;letter-spacing:-.03em;line-height:1.05}
+.hacks{list-style:none}
+.hack{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,3fr);gap:40px;padding:40px}
+.hack+.hack{border-top:1px solid var(--line)}
+.hack h4{margin-bottom:12px;font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.hack .when{display:block;margin-bottom:14px;color:var(--dim)}
+.hack .pill{margin:0 4px 8px 0}
+.hack dl{margin:20px 0 24px;display:grid;gap:6px}
+.hack dl div{display:grid;grid-template-columns:64px 1fr;gap:12px}
+.hack dt{color:var(--dim)}
+.hack dd{color:var(--muted)}
+.hack .shot{aspect-ratio:16/10}
+.hack-links{display:flex;flex-wrap:wrap;gap:12px}
+.finding{align-self:start;display:block;padding:24px;border:1px solid var(--line-2);border-radius:10px;transition:border-color .25s}
+.finding:hover{border-color:var(--c)}
+.finding b{display:block;font-size:44px;font-weight:600;letter-spacing:-.04em;line-height:1}
+.finding span{display:block;margin-top:8px;color:var(--muted);font-size:15px;line-height:1.45}
+.finding .finding-go{margin-top:16px;color:var(--text);font-weight:500}
+.finding-go span{display:inline;margin:0;color:inherit}
 
 .team{margin-top:-12px;margin-bottom:28px;color:var(--dim)}
 
@@ -426,8 +410,9 @@ footer a:hover{color:var(--text)}
   .product.flip .product-info{order:1}
   .product.app,.product.app.flip{grid-template-columns:minmax(0,1fr)}
   .win-view iframe{width:100%;height:100%;transform:none}
-  .proof-head{grid-template-columns:1fr;gap:28px}
-  .rec{grid-template-columns:1fr;gap:12px}
+  .proof .exhibits{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hack{grid-template-columns:minmax(0,1fr);gap:24px}
+  .hack .exhibits,.finding{max-width:440px}
   .hero-grid{grid-template-columns:1fr;gap:40px}
   .portrait{order:-1;width:min(62vw,260px);margin:32px auto 48px}
 }
@@ -444,7 +429,8 @@ footer a:hover{color:var(--text)}
   .win-url{margin-left:0}
   .tabs label{padding:4px 3px}
   .proof{padding:28px 20px}
-  .nl-example{margin-inline:8px}
+  .hack{padding:28px 20px}
+  .sub-h{margin-top:72px}
   .facts{grid-template-columns:1fr}
   .facts div+div{padding-left:0;border-left:0}
   .facts div{padding:14px 0;border-bottom:1px solid var(--line)}
@@ -453,7 +439,7 @@ footer a:hover{color:var(--text)}
   .sheet div{grid-template-columns:96px 1fr}
   .audit{padding-inline:20px}
   .audit .sheet div{grid-template-columns:1fr;gap:4px}
-  .live-actions .btn{flex:1 1 100%;justify-content:center}
+  :is(.live-actions,.p-foot,.hack-links) .btn{flex:1 1 100%;justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important}
@@ -464,6 +450,7 @@ footer a:hover{color:var(--text)}
 <body>
 
 <a href="#main" class="skip">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gh" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.2 11.39.6.11.8-.26.8-.58v-2.23c-3.34.73-4.03-1.42-4.03-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.31.76-1.6-2.67-.31-5.47-1.34-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.19.7.8.58C20.57 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12Z"/></symbol></svg>
 <canvas id="space" aria-hidden="true"></canvas>
 
 <header class="nav" id="nav">
@@ -610,7 +597,7 @@ footer a:hover{color:var(--text)}
 
         <div class="p-foot">
           <div class="chips mono"><span>Next.js</span><span>TypeScript</span><span>Supabase</span><span>Sarvam AI</span></div>
-          <a class="ext" href="https://github.com/jaydevLamror11/FasalNiti" target="_blank" rel="noopener noreferrer">View on GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+          <a class="btn btn-solid gh" href="https://github.com/jaydevLamror11/FasalNiti" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
         </div>
       </div>
 
@@ -628,7 +615,7 @@ footer a:hover{color:var(--text)}
     </article>
 
     <!-- Docs-Drive -->
-    <article class="card product app docs reveal">
+    <article class="card product app docs reveal" id="docs-drive">
       <div class="product-info">
         <div class="p-top">
           <div class="p-id">
@@ -651,7 +638,7 @@ footer a:hover{color:var(--text)}
 
         <div class="p-foot">
           <div class="chips mono"><span>Python</span><span>FastAPI</span><span>Ollama</span><span>Next.js</span></div>
-          <a class="ext" href="https://github.com/jaydevLamror11/docs-drive" target="_blank" rel="noopener noreferrer">View on GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+          <a class="btn btn-solid gh" href="https://github.com/jaydevLamror11/docs-drive" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
         </div>
       </div>
 
@@ -669,7 +656,7 @@ footer a:hover{color:var(--text)}
     </article>
 
     <!-- SelfCheckGPT reproduction -->
-    <article class="card product app paper flip reveal">
+    <article class="card product app paper flip reveal" id="selfcheckgpt">
       <div class="product-info">
         <div class="p-top">
           <div class="p-id">
@@ -688,11 +675,11 @@ footer a:hover{color:var(--text)}
           <li>Majority voting added 7.4 pp of accuracy but recovered 0 of 13 unanimous errors</li>
         </ul>
         <p class="team mono">Team Who Cares: Jaydev Lamror, Dhruv, Atharva Bansal, Ananyanandinii Kaul Tiwarin</p>
-        <a class="jump mono" href="#hackathons">More hackathon work <span aria-hidden="true">&darr;</span></a>
+        <a class="jump mono" href="#airis">See the hackathon entry <span aria-hidden="true">&darr;</span></a>
 
         <div class="p-foot">
           <div class="chips mono"><span>Python</span><span>Qwen3</span><span>TruthfulQA</span></div>
-          <a class="ext" href="https://github.com/jaydevLamror11/Airis-Research-Paper-Reproduction--SelfCheckGpt" target="_blank" rel="noopener noreferrer">View on GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+          <a class="btn btn-solid gh" href="https://github.com/jaydevLamror11/Airis-Research-Paper-Reproduction--SelfCheckGpt" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
         </div>
       </div>
 
@@ -771,7 +758,7 @@ footer a:hover{color:var(--text)}
 
         <div class="p-foot">
           <div class="chips mono"><span>Next.js</span><span>Express</span><span>Prisma</span><span>MongoDB</span><span>Socket.IO</span></div>
-          <a class="ext" href="https://github.com/jaydevLamror11/newletter_service" target="_blank" rel="noopener noreferrer">View on GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+          <a class="btn btn-solid gh" href="https://github.com/jaydevLamror11/newletter_service" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
         </div>
       </div>
 
@@ -821,121 +808,130 @@ footer a:hover{color:var(--text)}
       <span class="sec-num mono">Hackathons</span>
       <div>
         <h2>NyayLink &amp; Hackathons</h2>
-        <p class="sec-sub">NyayLink won 1st place at CONSTRUCT 2.0 and kept going. I&rsquo;m its CFO.</p>
+        <p class="sec-sub">NyayLink won 1st place at CONSTRUCT 2.0 and kept going. I&rsquo;m its CFO. Below it are the events, what we built at each, and the proof.</p>
       </div>
     </div>
 
     <!-- NyayLink -->
-    <article class="card product nayay feature reveal" id="nyaylink">
+    <article class="card product app nayay feature reveal" id="nyaylink">
       <div class="product-info">
         <div class="p-top">
           <div class="p-id">
             <span class="p-logo" aria-hidden="true"><svg viewBox="0 0 40 46" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 2C28.5 2 37.5 4.5 38.5 12.5 38.5 27.5 28.5 39.5 20 44 11.5 39.5 1.5 27.5 1.5 12.5 2.5 4.5 11.5 2 20 2Z" stroke-width="1.8"/><path d="M20 8v26M10.5 14h19M15 35.5h10" stroke-width="1.4"/><path d="M12 14 9 21.5M12 14l3 7.5M28 14l-3 7.5M28 14l3 7.5" stroke-width="1"/><path d="M8 21.5c0 2.5 8 2.5 8 0ZM24 21.5c0 2.5 8 2.5 8 0Z" stroke-width="1.2"/><circle cx="20" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg></span>
-            <span class="p-name">NyayLink</span>
+            <h3 class="p-name">NyayLink</h3>
           </div>
           <span class="pill on mono">1st Place &middot; CONSTRUCT 2.0</span>
         </div>
 
         <p class="p-tagline">Justice, made accessible.</p>
-        <p class="p-desc">India&rsquo;s legal access platform. A legal problem usually starts with questions: is this serious, do I need a lawyer, who can I trust? NyayLink gives people a calm place to ask in their own language, a plain-language view of their options, and a straight path to a real advocate.</p>
+        <p class="p-desc">India&rsquo;s legal access platform. A legal problem usually starts with questions: is this serious, do I need a lawyer, who can I trust? NyayLink gives people a calm place to ask in their own language, and a straight path to a real advocate.</p>
 
         <ul class="p-list">
-          <li>Ask by voice or text in Hindi, English and ten more Indian languages</li>
-          <li>Plain-language guidance: what kind of matter it is, which documents to keep ready and what usually comes next</li>
-          <li>A neutral directory of advocates: placement is never sold, and every profile shows its consultation fee up front</li>
-          <li>Consult by video, phone or in person; voice becomes text for you to review and is never recorded</li>
+          <li>Ask by voice or text in Hindi, English and ten more Indian languages; audio is never stored</li>
+          <li>Plain-language guidance on rights, documents to keep ready and next steps</li>
+          <li>A neutral advocate directory: ranked only by relevance, never by payment, with an indicative fee on every profile</li>
+          <li>A workspace for advocates, with leads, calendar and documents</li>
         </ul>
+        <p class="team mono">My role: CFO. A team project; most of the code is by Rushan Advani.</p>
 
         <div class="p-foot">
-          <div class="chips mono"><span>Legal access</span><span>Voice AI</span><span>12 languages</span></div>
-          <a class="ext" href="https://www.nyay.link/" target="_blank" rel="noopener noreferrer">Visit nyay.link <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+          <div class="chips mono"><span>Next.js</span><span>TypeScript</span><span>FastAPI</span><span>PostgreSQL</span><span>Groq</span><span>Sarvam AI</span></div>
+          <a class="btn btn-solid gh" href="https://github.com/jaydevLamror11/nyaylink" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
         </div>
       </div>
 
-      <figure class="product-visual nl">
-        <div class="nl-screen" aria-hidden="true">
-          <div class="nl-bar">
-            <span class="nl-brand"><svg viewBox="0 0 40 46" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 2C28.5 2 37.5 4.5 38.5 12.5 38.5 27.5 28.5 39.5 20 44 11.5 39.5 1.5 27.5 1.5 12.5 2.5 4.5 11.5 2 20 2Z" stroke-width="1.8"/><path d="M20 8v26M10.5 14h19M15 35.5h10" stroke-width="1.4"/><path d="M12 14 9 21.5M12 14l3 7.5M28 14l-3 7.5M28 14l3 7.5" stroke-width="1"/><path d="M8 21.5c0 2.5 8 2.5 8 0ZM24 21.5c0 2.5 8 2.5 8 0Z" stroke-width="1.2"/><circle cx="20" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>NyayLink</span>
-            <span class="nl-lang" lang="hi">अ<i lang="en">A</i></span>
-          </div>
-          <p class="nl-eyebrow">India&rsquo;s legal access platform</p>
-          <p class="nl-h">Justice Made<br>Accessible.</p>
-          <div class="nl-ask">
-            <div class="nl-ask-top">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14.1 9.9 21.5 12l-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1Z"/></svg>
-              <span><b>Ask NyayLink AI</b><small>Get instant legal guidance in your language.</small></span>
-              <span class="nl-mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
-            </div>
-            <div class="nl-langs"><span lang="hi">हिंदी</span><span>English</span><span lang="ta">தமிழ்</span><span lang="bn">বাংলা</span></div>
-          </div>
+      <figure class="product-visual">
+        <div class="win">
+          <div class="win-bar mono"><i></i><i></i><i></i><span class="win-url">www.nyay.link</span><span class="win-state">Screenshot</span></div>
+          <div class="win-view"><img src="previews/nyaylink.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="NyayLink&rsquo;s home page: Justice Made Accessible, over the Supreme Court of India at dusk, with cards to ask NyayLink AI, consult an advocate or search for a service"></div>
         </div>
-        <div class="nl-example">
-          <span class="nl-lbl">You write</span>
-          <blockquote>My landlord has not returned my security deposit, three months after I moved out.</blockquote>
-          <span class="nl-lbl">NyayLink explains</span>
-          <dl>
-            <div><dt>Kind of matter</dt><dd>Renting &amp; tenancy</dd></div>
-            <div><dt>Keep ready</dt><dd>The rent agreement, the deposit receipt and your messages with the landlord.</dd></div>
-            <div><dt>What usually comes next</dt><dd>A written notice asking for the deposit back, then a talk with an advocate if there is no reply.</dd></div>
-          </dl>
+        <div class="live-actions">
+          <a class="btn btn-line" href="https://www.nyay.link/" target="_blank" rel="noopener noreferrer">Open Live Site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
         </div>
-        <figcaption class="note mono">NyayLink&rsquo;s home screen and an example answer, recreated from nyay.link (public preview). An example of the format, not legal advice.</figcaption>
+        <figcaption class="note mono">Public preview: advocate listings are illustrative and bookings are simulated. The server can take a minute to wake up.</figcaption>
       </figure>
 
       <div class="proof">
         <div class="proof-head">
-          <div>
-            <span class="mono">Proof of work</span>
-            <h3>1st place at CONSTRUCT&nbsp;2.0</h3>
-            <p>We built NyayLink as Team BASH (<span style="white-space:nowrap">NST-RU</span>) and took 1st place overall at CONSTRUCT 2.0, along with the Best Fresher award. The record below shows the work behind it, including field research with practising advocates.</p>
-          </div>
-          <ul class="awards">
-            <li><b>1st Place</b><span class="mono">Overall</span></li>
-            <li><b>Best Fresher</b><span class="mono">Category award</span></li>
-            <li><b>Team BASH</b><span class="mono">NST-RU</span></li>
-          </ul>
+          <h4>Proof of work</h4>
+          <span class="mono">4 photos</span>
         </div>
-
-        <ol class="record">
-          <li class="rec">
-            <span class="rec-tag mono">Exhibit A</span>
-            <div>
-              <span class="rec-kind mono">Field research</span>
-              <h4>In an advocate&rsquo;s chamber</h4>
-              <p>We met practising advocates in their chambers to learn how people first come to them for legal help.</p>
-            </div>
-            <img src="nyaylink-field-research.jpg" alt="Team members talking with an advocate in his chamber, with a picture of the Supreme Court of India on the wall" width="960" height="720" loading="lazy" decoding="async">
-          </li>
-          <li class="rec">
-            <span class="rec-tag mono">Exhibit B</span>
-            <div>
-              <span class="rec-kind mono">Field research</span>
-              <h4>The cost of a first consultation</h4>
-              <p>In this chamber the consultation fee, &#8377;5,500, was posted on the wall. NyayLink shows an indicative fee on every advocate&rsquo;s profile before anyone asks.</p>
-            </div>
-            <img src="nyaylink-advocate-chamber.jpg" alt="The team in discussion with advocates across a desk in a chamber; a sign on the wall reads Consultation fee Rs. 5500" width="960" height="720" loading="lazy" decoding="async">
-          </li>
-          <li class="rec">
-            <span class="rec-tag mono">Exhibit C</span>
-            <div>
-              <span class="rec-kind mono">Build</span>
-              <h4>Building as a team</h4>
-              <p>A late-night build call with the team behind NyayLink.</p>
-            </div>
-            <img src="nyaylink-team-call.jpg" alt="Video call with five team members giving a thumbs up" width="960" height="540" loading="lazy" decoding="async">
-          </li>
-          <li class="rec">
-            <span class="rec-tag mono">Exhibit D</span>
-            <div>
-              <span class="rec-kind mono">Result</span>
-              <h4>1st place overall</h4>
-              <p>From the official CONSTRUCT 2.0 results announcement.</p>
-            </div>
-            <img src="construct-2-result.jpg" alt="CONSTRUCT 2.0 results announcement: 1st Place, Team BASH, Nyay Link, NST-RU" width="902" height="356" loading="lazy" decoding="async">
-          </li>
-        </ol>
+        <ul class="exhibits" data-proof>
+          <li><a class="shot" href="nyaylink-field-research.jpg"><img src="nyaylink-field-research.jpg" width="960" height="720" loading="lazy" decoding="async" alt="Team members talking with an advocate in his chamber, with a picture of the Supreme Court of India on the wall"></a>
+            <span class="ex-tag mono">Exhibit A &middot; Photo</span><b>In an advocate&rsquo;s chamber</b><p>We met practising advocates to learn how people first come to them for legal help.</p></li>
+          <li><a class="shot" href="nyaylink-advocate-chamber.jpg"><img src="nyaylink-advocate-chamber.jpg" width="960" height="720" loading="lazy" decoding="async" alt="The team in discussion with advocates across a desk in a chamber; a sign on the wall reads Consultation fee Rs. 5500"></a>
+            <span class="ex-tag mono">Exhibit B &middot; Photo</span><b>The cost of a first consultation</b><p>The fee on this chamber&rsquo;s wall was &#8377;5,500. NyayLink shows an indicative fee before anyone asks.</p></li>
+          <li><a class="shot" href="nyaylink-team-call.jpg"><img src="nyaylink-team-call.jpg" width="960" height="540" loading="lazy" decoding="async" alt="Video call with five team members giving a thumbs up"></a>
+            <span class="ex-tag mono">Exhibit C &middot; Photo</span><b>Building as a team</b><p>A late-night build call with the team behind NyayLink.</p></li>
+          <li><a class="shot" href="construct-2-result.jpg"><img src="construct-2-result.jpg" width="902" height="356" loading="lazy" decoding="async" alt="CONSTRUCT 2.0 results announcement: 1st Place, Team BASH, Nyay Link, NST-RU"></a>
+            <span class="ex-tag mono">Exhibit D &middot; Photo</span><b>1st place overall</b><p>From the official CONSTRUCT 2.0 results announcement.</p></li>
+        </ul>
       </div>
     </article>
+
+    <!-- Hackathons -->
+    <h3 class="sub-h reveal">Hackathons</h3>
+    <ol class="hacks card reveal">
+      <li class="hack nayay" id="construct">
+        <div>
+          <h4>CONSTRUCT 2.0</h4>
+          <span class="pill on mono">1st Place overall</span>
+          <span class="pill on mono">Best Fresher</span>
+        </div>
+        <div>
+          <p>We built NyayLink: ask a legal question in your own language, get plain guidance, then find an advocate.</p>
+          <dl class="mono"><div><dt>Team</dt><dd>BASH, NST-RU</dd></div><div><dt>Role</dt><dd>Team member, now CFO</dd></div><div><dt>Stack</dt><dd>Next.js, FastAPI, PostgreSQL</dd></div></dl>
+          <div class="hack-links">
+            <a class="btn btn-solid gh" href="https://github.com/jaydevLamror11/nyaylink" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
+            <a class="btn btn-line" href="#nyaylink">See NyayLink <span aria-hidden="true">&uarr;</span></a>
+          </div>
+        </div>
+        <ul class="exhibits" data-proof>
+          <li><a class="shot" href="construct-2-result.jpg"><img src="construct-2-result.jpg" width="902" height="356" loading="lazy" decoding="async" alt="CONSTRUCT 2.0 results announcement: 1st Place, Team BASH, Nyay Link, NST-RU"></a>
+            <span class="ex-tag mono">Photo</span><b>Official results announcement</b></li>
+        </ul>
+      </li>
+
+      <li class="hack docs" id="hack-day">
+        <div>
+          <h4>Hack Day Sonipat</h4>
+          <span class="when mono">Hacktoberfest 2026, 31&nbsp;Oct&nbsp;&ndash;&nbsp;1&nbsp;Nov</span>
+          <span class="pill on mono">Built and hosted</span>
+        </div>
+        <div>
+          <p>We built Docs-Drive for Problem 05: a pull request check that finds the documentation a code change just made wrong.</p>
+          <dl class="mono"><div><dt>Team</dt><dd>HisenBugs</dd></div><div><dt>Role</dt><dd>Team member</dd></div><div><dt>Stack</dt><dd>Python, FastAPI, Ollama, Next.js</dd></div></dl>
+          <div class="hack-links">
+            <a class="btn btn-solid gh" href="https://github.com/jaydevLamror11/docs-drive" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
+            <a class="btn btn-line" href="#docs-drive">See Docs-Drive <span aria-hidden="true">&uarr;</span></a>
+          </div>
+        </div>
+        <ul class="exhibits" data-proof>
+          <li><a class="shot" href="previews/docs-drive.webp"><img src="previews/docs-drive.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="Docs-Drive&rsquo;s 3D workstation: a retro computer on a desk running the documentation integrity terminal"></a>
+            <span class="ex-tag mono">Screenshot</span><b>What we shipped, live at docsdrive.tech</b></li>
+        </ul>
+      </li>
+
+      <li class="hack paper" id="airis">
+        <div>
+          <h4>AIRIS Research Hackathon</h4>
+          <span class="when mono">Paper 6: SelfCheckGPT</span>
+          <span class="pill on mono">Reproduced and audited</span>
+        </div>
+        <div>
+          <p>We reproduced the paper on two Qwen3 models, read the raw logs by hand, and found that <strong>consistency tracks stability, not truth</strong>.</p>
+          <dl class="mono"><div><dt>Team</dt><dd>Who Cares</dd></div><div><dt>Role</dt><dd>Team member</dd></div><div><dt>Stack</dt><dd>Python, Qwen3, TruthfulQA</dd></div></dl>
+          <div class="hack-links">
+            <a class="btn btn-solid gh" href="https://github.com/jaydevLamror11/Airis-Research-Paper-Reproduction--SelfCheckGpt" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
+          </div>
+        </div>
+        <a class="finding" href="#selfcheckgpt">
+          <b>13/54</b>
+          <span>questions where all three samples agreed, and all three were wrong</span>
+          <span class="finding-go">Read the full breakdown <span aria-hidden="true">&uarr;</span></span>
+        </a>
+      </li>
+    </ol>
   </div>
 </section>
 
@@ -954,7 +950,7 @@ footer a:hover{color:var(--text)}
         </div>
       </div>
       <div class="socials">
-        <a href="https://github.com/jaydevLamror11" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.2 11.39.6.11.8-.26.8-.58v-2.23c-3.34.73-4.03-1.42-4.03-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.31.76-1.6-2.67-.31-5.47-1.34-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.19.7.8.58C20.57 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12Z"/></svg></a>
+        <a href="https://github.com/jaydevLamror11" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg aria-hidden="true"><use href="#gh"/></svg></a>
         <a href="https://leetcode.com/u/Jay-D-Lamror/" target="_blank" rel="noopener noreferrer" aria-label="LeetCode"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.483 0a1.374 1.374 0 0 0-.961.438L7.116 6.226l-3.854 4.126a5.266 5.266 0 0 0-1.209 2.104 5.35 5.35 0 0 0-.125.513 5.527 5.527 0 0 0 .062 2.362 5.83 5.83 0 0 0 .349 1.017 5.938 5.938 0 0 0 1.271 1.818l4.277 4.193.039.038c2.248 2.165 5.852 2.133 8.063-.074l2.396-2.392c.54-.54.54-1.414.003-1.955a1.378 1.378 0 0 0-1.951-.003l-2.396 2.392a3.021 3.021 0 0 1-4.205.038l-.02-.019-4.276-4.193c-.652-.64-.972-1.469-.948-2.263a2.68 2.68 0 0 1 .066-.523 2.545 2.545 0 0 1 .619-1.164L9.13 8.114c1.058-1.134 3.204-1.27 4.43-.278l3.501 2.831c.593.48 1.461.387 1.94-.207a1.384 1.384 0 0 0-.207-1.943l-3.5-2.831c-.8-.647-1.766-1.045-2.774-1.202l2.015-2.158A1.384 1.384 0 0 0 13.483 0zm-2.866 12.815a1.38 1.38 0 0 0-1.38 1.382 1.38 1.38 0 0 0 1.38 1.382H20.79a1.38 1.38 0 0 0 1.38-1.382 1.38 1.38 0 0 0-1.38-1.382z"/></svg></a>
         <a href="https://www.linkedin.com/in/jaydev-lamror/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0h.01Z"/></svg></a>
         <a href="https://x.com/lamrorJaydev" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.22-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23Zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64Z"/></svg></a>

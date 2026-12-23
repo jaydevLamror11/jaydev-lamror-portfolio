@@ -5,6 +5,28 @@
 const PERSONAL_MEDIA = [
 ];
 
+const PLAY_BADGE = '<span class="tile-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5Z"/></svg></span>';
+
+/* Proof strips in index.html. Each thumbnail links to its file, so it still works without this script.
+   For a video, point the link at the .mp4 and the <img> at a poster; the play badge is added here. */
+document.querySelectorAll('[data-proof]').forEach(strip => {
+  const shots = [...strip.querySelectorAll('.shot')];
+  const items = shots.map(a => {
+    const img = a.querySelector('img');
+    return { src: a.getAttribute('href'), alt: img.alt, caption: a.parentNode.querySelector('b').textContent, poster: img.src };
+  });
+  shots.forEach((a, i) => {
+    const video = MediaLightbox.isVideo(items[i]);
+    a.setAttribute('aria-label', (video ? 'Play video: ' : 'View photo: ') + items[i].alt);
+    if (video) a.insertAdjacentHTML('beforeend', PLAY_BADGE);
+    a.onclick = e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return; // new tab or window, as with any link
+      e.preventDefault();
+      MediaLightbox.open(items, i);
+    };
+  });
+});
+
 (() => {
   if (!PERSONAL_MEDIA.length) return;
   const canPreview = () => matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,7 +52,7 @@ const PERSONAL_MEDIA = [
       el.src = item.src;
     }
     tile.append(el);
-    if (video) tile.insertAdjacentHTML('beforeend', '<span class="tile-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5Z"/></svg></span>');
+    if (video) tile.insertAdjacentHTML('beforeend', PLAY_BADGE);
     return tile;
   }));
   document.getElementById('moments').hidden = false;
