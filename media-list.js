@@ -2,7 +2,7 @@
 //   1. Put the file in media/
 //   2. Copy a line below, then change src, title and caption.
 // Use .jpg, .png or .webp photos and .mp4 or .webm videos (not iPhone .heic or .mov). A video also needs a poster: its first frame as a .jpg.
-// The first video plays in the big tile. The photos take turns in the small ones, from the top of the list down.
+// The first video plays in the big tile. When it ends, the photos change one by one in the small ones, from the top of the list down. Then it starts again.
 // focus is optional: "left" keeps the start of the lines in view when the photo is mostly text.
 const MEDIA_LIST = [
   { type: "video", src: "media/jaydev-discussion.mp4", poster: "media/jaydev-discussion.jpg", title: "In discussion", caption: "A short, silent clip of me talking an idea through." },

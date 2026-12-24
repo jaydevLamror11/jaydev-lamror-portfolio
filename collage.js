@@ -1,10 +1,11 @@
-/* Home page collage, filled from media-list.js. It runs by itself: the video loops in the big tile and the photos take turns in the others.
+/* Home page collage, filled from media-list.js. It runs by itself, one thing at a time:
+   the video plays to its end and holds its last frame, then the photos change one after another, then the video plays again.
    Every tile is a link to its file that opens in lightbox.js. */
 (() => {
   const root = document.getElementById('clips');
   if (!root || typeof MEDIA_LIST === 'undefined') return;
 
-  const EVERY = [4500, 5800], FADE = 800; // ms: how often each photo tile changes, and how long the change takes
+  const TILES = 2, FADE = 800, HOLD = 2200; // photo tiles; ms: how long a photo takes to fade in, and the wait before the next one
   const grid = root.querySelector('.bento');
   const viewer = typeof MediaLightbox === 'undefined' ? null : MediaLightbox;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -37,15 +38,14 @@
   const video = clip && document.createElement('video');
   if (video) {
     // muted has to be set before src, or browsers refuse to autoplay
-    Object.assign(video, { muted: true, defaultMuted: true, loop: true, playsInline: true, autoplay: !reduce.matches, preload: reduce.matches ? 'none' : 'auto', poster: clip.poster || '', src: clip.src });
+    Object.assign(video, { muted: true, defaultMuted: true, playsInline: true, autoplay: !reduce.matches, preload: reduce.matches ? 'none' : 'auto', poster: clip.poster || '', src: clip.src });
     addTile(video).set(clip);
   }
-  const play = () => { video.muted = true; video.play().catch(() => {}); }; // refused (iPhone low power mode): the poster stays
 
   /* ---------- Photo tiles ---------- */
   // `waiting` holds the photos that are not on screen, longest wait first. Tiles only take from it, so no photo is ever in two tiles.
   const waiting = MEDIA_LIST.filter(m => m.type !== 'video');
-  const tiles = EVERY.slice(0, waiting.length).map(() => addTile(new Image(), new Image()));
+  const tiles = waiting.slice(0, TILES).map(() => addTile(new Image(), new Image()));
 
   const change = async tile => {
     if (tile.busy || !waiting.length) return;
@@ -70,15 +70,41 @@
     tile.busy = false;
   };
 
+  /* ---------- Take turns: video, then photos ---------- */
+  let running = null, photosTurn = !video, left = 0, turn = 0, timer = 0; // left = photo changes still to come before the video plays again
+  const wait = ms => { clearTimeout(timer); timer = setTimeout(step, ms); };
+  const step = async () => {
+    if (video && !left) { photosTurn = false; return play(); }
+    left--;
+    await change(tiles[turn++ % tiles.length]);
+    if (running) wait(HOLD);
+  };
+  const startPhotos = ms => {
+    if (photosTurn) return;
+    photosTurn = true;
+    left = waiting.length; // every photo that is not on screen gets one turn
+    if (running) wait(ms);
+  };
+  const play = () => {
+    video.muted = true;
+    // refused (iPhone low power mode) or broken file: the poster stays and the photos carry on. AbortError is only our own pause().
+    video.play().catch(e => { if (running && e.name !== 'AbortError') startPhotos(HOLD); });
+  };
+  if (video) {
+    video.onended = () => startPhotos(0);
+    video.onerror = () => startPhotos(HOLD);
+  }
+
   /* ---------- Run only while someone can see it ---------- */
-  let inView = false, viewing = false, running = null, timers = [];
+  let inView = false, viewing = false;
   const sync = () => {
     const on = inView && !document.hidden && !viewing && !reduce.matches;
     if (on === running) return;
     running = on;
-    timers.forEach(clearInterval);
-    timers = on ? tiles.map((t, i) => setInterval(change, EVERY[i], t)) : [];
-    if (video) on ? play() : video.pause();
+    clearTimeout(timer);
+    if (!on) video?.pause();
+    else if (photosTurn) wait(HOLD);
+    else play();
   };
   document.addEventListener('visibilitychange', sync);
   document.addEventListener('lightbox', e => { viewing = e.detail.open; sync(); });
@@ -87,5 +113,6 @@
   root.hidden = !grid.children.length;
   tiles.forEach(change);
   if (video && !reduce.matches) play();
-  new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }, { rootMargin: '120px 0px' }).observe(grid);
+  // a quarter of the collage has to be in view, so nobody misses the start of the video
+  new IntersectionObserver(([e]) => { inView = e.intersectionRatio >= .25; sync(); }, { threshold: .25 }).observe(grid);
 })();
