@@ -92,6 +92,8 @@
   };
   if (video) {
     video.onended = () => startPhotos(0);
+    // fetch the photos while the video plays, so the first one is ready the moment it ends
+    video.addEventListener('playing', () => { for (const m of waiting) (m.ahead = new Image()).src = m.src; }, { once: true });
     video.onerror = () => startPhotos(HOLD);
   }
 
