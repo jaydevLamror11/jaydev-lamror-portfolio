@@ -335,16 +335,31 @@ html:not(.js) [data-live]{display:none}
 .tile-play{position:absolute;left:14px;bottom:14px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(4,6,10,.78);border:1px solid var(--line-2)}
 .tile-play svg{width:20px;height:20px}
 
-/* ---------- Home page collage (collage.js) ---------- */
-.bento{display:grid;grid-template:repeat(2,minmax(0,1fr))/minmax(0,3fr) minmax(0,2fr);gap:16px;aspect-ratio:19/10}
-.tile{position:relative;overflow:hidden;border:1px solid var(--line-2);border-radius:20px;background:var(--bg-2);box-shadow:0 40px 80px -48px #000;transition:border-color .25s}
+/* ---------- Home page gallery (collage.js) ----------
+   data-slot: 0 = big tile, 1 and 2 = next in line, out = leaving the big tile, off = waiting out of sight.
+   collage.js only changes the slot; the transitions below do the moving. The longest one has to fit in its MOVE. */
+.bento{--gap:16px;position:relative;aspect-ratio:19/10}
+.tile{position:absolute;overflow:hidden;border:1px solid var(--line-2);border-radius:20px;background:var(--bg-2);box-shadow:0 40px 80px -48px #000;
+  transition:left .9s var(--go) var(--late),top .9s var(--go) var(--late),width .9s var(--go) var(--late),height .9s var(--go) var(--late),transform .9s var(--go) var(--late),opacity .7s var(--late),border-color .25s;
+  --go:cubic-bezier(.65,0,.15,1);--late:0s}
 .tile:hover{border-color:var(--accent)}
-.tile:first-child,.tile:nth-child(2):last-child{grid-row:1/-1}
-.tile:only-child{grid-column:1/-1}
+.tile:is([data-slot="0"],[data-slot=out]){left:0;top:0;width:calc(60% - var(--gap)*.6);height:100%}
+.tile:is([data-slot="1"],[data-slot="2"],[data-slot=off]){left:calc(60% + var(--gap)*.4);top:0;width:calc(40% - var(--gap)*.4);height:calc(50% - var(--gap)/2)}
+.tile:is([data-slot="2"],[data-slot=off]){top:calc(50% + var(--gap)/2)}
+.tile[data-slot="0"]{z-index:3}
+.tile[data-slot="1"]{z-index:2;--late:.07s}
+.tile[data-slot="2"]{z-index:1;--late:.14s}
+.tile[data-slot=out]{opacity:0;pointer-events:none}
+.tile[data-slot=off]{opacity:0;visibility:hidden;transform:scale(.9);transition:none}
+.tile::after{content:'';position:absolute;inset:0;background:var(--bg);opacity:.4;transition:opacity .9s;pointer-events:none} /* the waiting tiles are dimmed */
+.tile:is([data-slot="0"],[data-slot=out],:hover)::after{opacity:0}
+.bento[data-n="1"] .tile{width:100%;height:100%}
+.bento[data-n="2"] .tile[data-slot="1"]{height:100%}
 .tile :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
 .tile video{object-position:center 8%} /* tall clip in a wide tile: keeps the whole head in */
+.tile.is-whole :is(img,video){object-fit:contain;object-position:center}
 .tile img:not([src]){visibility:hidden}
-.tile span{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:5px 12px;border:1px solid var(--line-2);border-radius:16px;background:rgba(4,6,10,.78);font-size:14px;line-height:1.35}
+.tile span{position:absolute;z-index:1;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:5px 12px;border:1px solid var(--line-2);border-radius:16px;background:rgba(4,6,10,.78);font-size:14px;line-height:1.35}
 
 /* ---------- MediaLightbox (lightbox.js) ---------- */
 .lb{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(4,6,10,.95);color:var(--text)}
@@ -415,9 +430,12 @@ footer a:hover{color:var(--text)}
   .portrait{order:-1;width:min(62vw,260px);margin:32px auto 48px}
 }
 @media (max-width:768px){
-  .bento{grid-template:none/repeat(2,minmax(0,1fr));gap:10px;aspect-ratio:auto}
-  .tile{aspect-ratio:4/3;border-radius:14px}
-  .tile:first-child,.tile:nth-child(2):last-child{grid-area:auto/1/auto/-1}
+  .bento{--gap:10px;aspect-ratio:8/9}
+  .tile{border-radius:14px}
+  .tile:is([data-slot="0"],[data-slot=out]){width:100%;height:calc((100% - var(--gap))*2/3)}
+  .tile:is([data-slot="1"],[data-slot="2"],[data-slot=off]){left:0;top:calc((100% - var(--gap))*2/3 + var(--gap));width:calc(50% - var(--gap)/2);height:calc((100% - var(--gap))/3)}
+  .tile:is([data-slot="2"],[data-slot=off]){left:calc(50% + var(--gap)/2)}
+  .bento[data-n="2"] .tile[data-slot="1"]{width:100%;height:calc((100% - var(--gap))/3)}
   .tile span{left:8px;bottom:8px;max-width:calc(100% - 16px);padding:3px 9px;font-size:12px}
 }
 @media (max-width:640px){
