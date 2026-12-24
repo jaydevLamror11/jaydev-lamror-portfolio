@@ -7,6 +7,7 @@
   if (!gl) { canvas.remove(); return; }
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const hero = document.getElementById('portrait'); // home page only
   const small = matchMedia('(pointer: coarse), (max-width: 760px)').matches;
   const STARS = small ? 1800 : 4200, DISC = small ? 9000 : 30000;
   const DEPTH = 60, FOCAL = 1.25, TILT = 1.08, ROLL = 0.42; // galaxy inclination and roll, radians
@@ -127,15 +128,17 @@
     px = Math.min(devicePixelRatio || 1, small ? 1.5 : 2) * quality;
     canvas.width = Math.round(W * px); canvas.height = Math.round(H * px);
     asp = W / H;
-    const b = document.getElementById('portrait').getBoundingClientRect(); // the galaxy sits behind the portrait
-    anchor = [((b.left + b.width / 2) / W * 2 - 1) * asp, 1 - (b.top + scrollY + b.height / 2) / H * 2];
-    R = b.height / H * 2.7;
+    if (hero) {
+      const b = hero.getBoundingClientRect(); // the galaxy sits behind the portrait
+      anchor = [((b.left + b.width / 2) / W * 2 - 1) * asp, 1 - (b.top + scrollY + b.height / 2) / H * 2];
+      R = b.height / H * 2.7;
+    }
     render();
   };
 
   const render = () => {
     if (lost) return;
-    const still = reduce.matches, p = (still ? scrollY : cam.s) / H, move = still ? 0 : p;
+    const still = reduce.matches, p = (still ? scrollY : cam.s) / H + (hero ? 0 : 1), move = still ? 0 : p; // other pages start one screen down: quieter sky, no galaxy
     const travel = 8 + move * 6.5;
     const dim = 1 - 0.45 * Math.min(p, 1);                       // quieter sky behind the reading sections
     // the galaxy scrolls up almost as fast as the page (2 = locked to it), so its bright core stays behind the portrait, never behind text
