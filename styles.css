@@ -36,6 +36,28 @@ em{font-family:var(--serif);font-style:italic;font-weight:400}
 
 /* ---------- Background: space.js draws on #space; the gradient is what shows without WebGL ---------- */
 #space{position:fixed;top:0;left:0;width:100%;height:100vh;z-index:-1;pointer-events:none}
+
+/* Explore mode (space.js): this row rests right above the page links and has no height, so it covers neither them nor the footer */
+.space-ui{position:sticky;z-index:40;bottom:20px;height:0;padding:0 20px;display:flex;justify-content:flex-end;align-items:flex-end;gap:8px}
+@media (min-width:1420px){.space-ui{position:fixed;right:0}} /* wide screens: the corner is outside the page column */
+.space-ui>*{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line-2);border-radius:999px;white-space:nowrap;font-size:15px;
+  background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);transition:border-color .25s,color .25s}
+.space-ui>[hidden]{display:none}
+.space-ui>p:empty{padding:0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.space-ui>p{font-weight:500}
+.space-ui>button{color:var(--muted)}
+@media (hover:hover){.space-ui>button:hover{color:var(--text);border-color:var(--text)}}
+.space-ui svg{width:20px;height:20px}
+.brand,.links,.menu,main>section,.roadmap,footer{transition:opacity .6s var(--ease)}
+.exploring :is(.skip,.brand,.links,.menu,main>section,.roadmap,footer){opacity:0;visibility:hidden;translate:-200vw;transition:opacity .6s var(--ease),visibility 0s .6s,translate 0s .6s} /* moved away: the gallery sees itself off screen and pauses */
+.exploring body{overflow:hidden;pointer-events:none;-webkit-user-select:none;user-select:none}
+.exploring .space-ui{position:fixed;right:0;pointer-events:auto}
+.exploring .space-ui>button{outline-offset:-5px} /* inside the dark pill, where it shows over the Sun */
+.exploring .space-ui>:not(:empty){color:var(--text);background:rgba(6,9,16,.84)} /* readable over a bright planet */
+.exploring #space{pointer-events:auto;touch-action:none;cursor:grab}
+.exploring #space:active{cursor:grabbing}
+@media print{#space,.space-ui{display:none}}
+
 .skip{position:fixed;top:-64px;left:16px;z-index:200;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:500;transition:top .2s}
 .skip:focus{top:16px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -52,7 +74,8 @@ h1,h2{font-size:clamp(40px,6vw,72px);font-weight:600;letter-spacing:-.035em;line
 .nav-bar{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 10px 0 14px;border:1px solid var(--line);border-radius:16px;
   background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);transition:border-color .4s,background .4s}
 .nav.scrolled .nav-bar{background:rgba(6,9,16,.8);border-color:var(--line-2)}
-.brand{display:flex;align-items:center;gap:12px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.exploring .nav .nav-bar{pointer-events:none;border-color:transparent;background:none;-webkit-backdrop-filter:none;backdrop-filter:none} /* only the sound button stays */
+.brand{margin-right:auto;display:flex;align-items:center;gap:12px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
 .mark{width:32px;height:32px;border-radius:50%;border:1px solid var(--line-2);color:var(--text);display:grid;place-items:center;font-family:var(--serif);font-style:italic;font-size:18px;line-height:1}
 .links{display:flex;align-items:center;gap:2px}
 .links a{padding:9px 14px;border-radius:10px;color:var(--muted);font-size:15px;white-space:nowrap;transition:color .25s,background .25s}
@@ -60,6 +83,17 @@ h1,h2{font-size:clamp(40px,6vw,72px);font-weight:600;letter-spacing:-.035em;line
 .links a[aria-current]{color:var(--text);background:rgba(255,255,255,.08)}
 .menu{display:none;width:44px;height:44px;place-items:center;border-radius:10px}
 .menu svg,.drawer-close svg{width:22px;height:22px}
+/* Music on and off (app.js) */
+.sound{display:inline-flex;align-items:center;gap:8px;height:44px;margin-left:10px;padding:0 14px 0 12px;border:1px solid rgba(255,255,255,.28);border-radius:10px;font-size:15px;transition:color .25s,border-color .25s,background .25s}
+.sound svg{width:22px;height:22px}
+.sound[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.sound[aria-pressed=false] .waves,.sound[aria-pressed=true] .cross{display:none}
+.waves path{animation:wave 1.4s ease-in-out infinite alternate}
+.waves path+path{animation-delay:.35s}
+@keyframes wave{from{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.waves path{animation:none}}
+@media (hover:hover){.sound:hover{border-color:var(--text)}}
+.exploring .sound{pointer-events:auto;background:rgba(6,9,16,.84)}
 .drawer{position:fixed;inset:0 0 0 auto;width:min(340px,88vw);height:100%;max-height:none;margin:0;padding:18px 20px 32px;border:0;border-left:1px solid var(--line-2);background:var(--bg-2);color:var(--text);
   transform:translateX(100%);transition:transform .35s var(--ease),display .35s allow-discrete,overlay .35s allow-discrete}
 .drawer[open]{transform:none}
@@ -97,19 +131,11 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 /* ---------- Portrait: the photo is shown exactly as shot; everything decorative sits behind it or on its edge ----------
    Entrance (once): a rising clip-path curtain while the photo settles from 1.06.
    Mouse/pen: JS springs write --p-x/--p-y (-1..1, pointer across the card) and --p-h (0..1, hover);
-   tilt, lift, rim light, shadow and the orbit's counter-drift are all derived from those three numbers. */
+   tilt, lift, rim light and shadow are all derived from those three numbers. */
 .portrait{--p-ease:cubic-bezier(.19,.86,.24,1);--p-tilt:6deg;--p-r:14px}
 .portrait-media{position:relative;aspect-ratio:4/5;--p-x:0;--p-y:0;--p-h:0}
 .portrait-float{position:absolute;inset:0;pointer-events:none;animation:portrait-float 3.5s cubic-bezier(.37,0,.63,1) infinite alternate}
 @keyframes portrait-float{to{transform:translate3d(0,-4px,0)}}
-
-/* orbit: a graduated astrolabe ring around the card, always behind the photo */
-.orbit{position:absolute;left:50%;top:50%;width:182%;aspect-ratio:1;pointer-events:none;color:var(--accent);
-  transform:translate(-50%,-50%) translate3d(calc(var(--p-x) * -14px),calc(var(--p-y) * -10px),0)}
-.orbit svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor}
-.orbit-dial{animation:spin 260s linear infinite}
-.orbit-path{animation:spin 90s linear infinite reverse}
-@keyframes spin{to{transform:rotate(360deg)}}
 
 .portrait-shadow{position:absolute;inset:16% -4% -10%;pointer-events:none;
   transform:translate3d(calc(var(--p-x) * -12px),calc(var(--p-y) * -6px),0)}
@@ -132,13 +158,12 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 .js .portrait-frame{opacity:0;clip-path:inset(100% 0 0 0 round var(--p-r));transition:clip-path .9s var(--p-ease) .2s,opacity .45s linear .2s}
 .js .portrait-frame img{transform:scale(1.06);transition:transform 1.2s var(--p-ease) .2s}
 .js .portrait-shadow{opacity:0;transition:opacity 1s var(--p-ease) .5s}
-.js .orbit{opacity:0;transition:opacity 1.6s linear .7s}
-.js .portrait.is-in :is(.portrait-frame,.portrait-shadow,.orbit){opacity:1}
+.js .portrait.is-in :is(.portrait-frame,.portrait-shadow){opacity:1}
 .js .portrait.is-in .portrait-frame{clip-path:inset(0 round var(--p-r))}
 .js .portrait.is-in .portrait-frame img{transform:none}
-/* idle loops pause while the portrait is off-screen */
-.js .portrait:not(.is-visible) :is(.portrait-float,.orbit svg){animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.portrait-float,.orbit svg{animation:none}}
+/* the idle float pauses while the portrait is off-screen */
+.js .portrait:not(.is-visible) .portrait-float{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.portrait-float{animation:none}}
 .btn{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px;border-radius:999px;font-weight:500;font-size:16px;transition:transform .35s var(--ease),background .25s,color .25s,border-color .25s}
 .btn svg{width:18px;height:18px;transition:transform .35s var(--ease)}
 .btn:hover{transform:translateY(-2px)}
@@ -208,7 +233,7 @@ a.status:hover{border-color:color-mix(in srgb,var(--nayay) 55%,transparent)}
 .win-view img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;transition:opacity .3s}
 .live-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
 :is(.live-actions,.p-foot,.hack-links) .btn{height:46px;padding:0 20px;font-size:15px}
-html:not(.js) [data-live]{display:none}
+html:not(.js) :is([data-live],.sound){display:none}
 /* live: the window takes the full card, and the site is laid out 25% larger than the frame then scaled to fit */
 .is-live.product.app{grid-template-columns:minmax(0,1fr)}
 .is-live.product.app .product-visual{order:1;border:0;border-bottom:1px solid var(--line)}
@@ -412,7 +437,7 @@ footer a:hover{color:var(--text)}
   .menu{display:grid}
 }
 /* phones and tablets: solid cards, because re-blurring a moving canvas is what costs them frames */
-@media (max-width:960px),(pointer:coarse){.card{background:rgba(9,14,24,.92);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (max-width:960px),(pointer:coarse){.card,.space-ui>:not(:empty){background:rgba(9,14,24,.92);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (max-width:960px){
   section{padding:96px 0}
   .sec-head,.about{grid-template-columns:1fr;gap:16px}
@@ -440,6 +465,11 @@ footer a:hover{color:var(--text)}
 }
 @media (max-width:640px){
   .wrap{padding:0 16px}
+  .sound{width:44px;margin:0;padding:0;justify-content:center;gap:0}
+  .sound span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* phones: just the icon, still named for screen readers */
+  .space-ui{padding:0 16px;bottom:16px}
+  html:not(.exploring) .space-ui span{display:none} /* phones: just the icon until it is in use */
+  html:not(.exploring) .space-ui button{padding:0 11px}
   .nav{top:10px}
   .lb-stage{padding:72px 0 8px}
   .lb-prev,.lb-next{top:auto;bottom:12px}

@@ -1,6 +1,6 @@
 /* Shared by all 5 pages. Every page-specific feature checks that its element exists first. */
 (() => {
-  // Portrait: one entrance on first view; the idle float and orbit live in CSS. For mouse/pen, damped springs
+  // Portrait: one entrance on first view; the idle float lives in CSS. For mouse/pen, damped springs
   // write --p-x/--p-y (pointer across the card, -1..1) and --p-h (hover, 0..1); the rAF loop runs only until they settle.
   const fig = document.getElementById('portrait');
   if (fig) {
@@ -63,6 +63,44 @@
     const onScroll = () => nav.classList.toggle('scrolled', scrollY > 24);
     addEventListener('scroll', onScroll, { passive: true });
     onScroll();
+  }
+
+  // Music. Nothing is downloaded until someone turns it on. It then carries on from the same second on the next page,
+  // and waits while the tab is hidden. The player is not in the document, so lightbox.js never takes it for a page video.
+  const sound = document.getElementById('sound');
+  if (sound) {
+    const audio = Object.assign(new Audio(), { preload: 'none', loop: true, src: 'media/progress-in-space.mp3' });
+    let on = false, away = false;
+    const show = () => sound.setAttribute('aria-pressed', on && !audio.paused);
+    const start = () => {
+      if (!on || !audio.paused || away) return;
+      if (audio.error) audio.load(); // it could not be loaded before
+      audio.play().catch(show);
+    };
+    audio.onplay = () => { on = true; show(); };
+    audio.onpause = () => { if (audio.paused && !away) on = false; show(); }; // media keys and unplugged headphones work the button too
+    audio.onerror = () => { on = false; audio.pause(); }; // only another press tries again, never the page by itself
+    sound.onclick = () => { on = audio.paused; if (on) start(); else audio.pause(); };
+
+    const leave = () => {
+      away = true;
+      try { sessionStorage.setItem('sound', on ? audio.currentTime : ''); } catch { /* storage is blocked: the next page starts silent */ }
+      audio.pause();
+    };
+    const back = () => {
+      let at = '';
+      try { at = sessionStorage.getItem('sound'); } catch { /* same */ }
+      away = document.hidden;
+      on = !!at;
+      if (on) audio.currentTime = +at;
+      start();
+    };
+    addEventListener('pagehide', leave);
+    addEventListener('pageshow', e => { if (e.persisted) back(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else back(); });
+    back();
+    // some browsers keep a new page silent until it is touched: go on then
+    for (const n of ['click', 'touchend', 'keydown']) addEventListener(n, e => { if (!sound.contains(e.target)) start(); });
   }
 
   // Reveal on scroll
