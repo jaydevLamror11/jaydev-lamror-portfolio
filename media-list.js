@@ -6,6 +6,7 @@
 // paper is optional, for posters, screenshots and anything that must not be cropped: the colour of their edges. They are then shown whole on that colour instead of being cropped.
 const MEDIA_LIST = [
   { type: "video", src: "media/jaydev-discussion.mp4", poster: "media/jaydev-discussion.jpg", title: "In discussion", caption: "A short, silent clip of me talking an idea through." },
+  { type: "image", src: "media/fasalniti-team.jpg", title: "The team, with the site running", caption: "Holding up the FasalSathi × FasalNiti site on a laptop." },
   { type: "image", src: "nyaylink-field-research.jpg", title: "In an advocate’s chamber", caption: "We met practising advocates to learn how people first come to them for legal help." },
   { type: "image", src: "nyaylink-advocate-chamber.jpg", title: "The cost of a first consultation", caption: "The fee on this chamber’s wall was ₹5,500. NyayLink shows an indicative fee before anyone asks." },
   { type: "image", src: "nyaylink-team-call.jpg", paper: "#131313", title: "Building as a team", caption: "A late-night build call with the team behind NyayLink." },

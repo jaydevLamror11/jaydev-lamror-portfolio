@@ -22,13 +22,16 @@
 }
 
 html{scroll-behavior:smooth;scroll-padding-top:88px;scrollbar-gutter:stable}
+html{cursor:var(--star,auto)} /* star.js sets these two: the cursor is a shooting star */
+a,summary{cursor:var(--star-hand,pointer)}
+.star{position:fixed;inset:0;z-index:300;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;pointer-events:none}
 body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 body{background:radial-gradient(90% 70% at 75% 10%,#0b1320,transparent) no-repeat,var(--bg)}
 body{display:flex;flex-direction:column;min-height:100vh;min-height:100svh} /* short pages keep the footer at the bottom */
 main{flex:1}
 body:has(dialog[open]){overflow:hidden}
 a{color:inherit;text-decoration:none}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button{font:inherit;color:inherit;background:none;border:0;cursor:var(--star-hand,pointer)}
 ::selection{background:var(--accent);color:var(--bg)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 em{font-family:var(--serif);font-style:italic;font-weight:400}
@@ -54,9 +57,9 @@ em{font-family:var(--serif);font-style:italic;font-weight:400}
 .exploring .space-ui{position:fixed;right:0;pointer-events:auto}
 .exploring .space-ui>button{outline-offset:-5px} /* inside the dark pill, where it shows over the Sun */
 .exploring .space-ui>:not(:empty){color:var(--text);background:rgba(6,9,16,.84)} /* readable over a bright planet */
-.exploring #space{pointer-events:auto;touch-action:none;cursor:grab}
-.exploring #space:active{cursor:grabbing}
-@media print{#space,.space-ui{display:none}}
+.exploring #space{pointer-events:auto;touch-action:none;cursor:var(--star,grab)}
+.exploring #space:active{cursor:var(--star,grabbing)}
+@media print{#space,.space-ui,.star{display:none}}
 
 .skip{position:fixed;top:-64px;left:16px;z-index:200;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:500;transition:top .2s}
 .skip:focus{top:16px}
@@ -246,8 +249,8 @@ html:not(.js) :is([data-live],.sound){display:none}
 /* Summary UIs: radio tabs over panels stacked in one grid cell, so switching never changes the height */
 .mini{min-width:0;border:0;padding:20px}
 .tabs{display:flex;gap:4px;padding:4px;border-radius:10px;background:rgba(255,255,255,.05)}
-.tabs label{position:relative;flex:1;display:grid;place-items:center;min-height:40px;padding:4px 6px;border-radius:7px;color:var(--muted);font-size:14px;line-height:1.2;text-align:center;cursor:pointer;transition:color .25s,background .25s}
-.tabs input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.tabs label{position:relative;flex:1;display:grid;place-items:center;min-height:40px;padding:4px 6px;border-radius:7px;color:var(--muted);font-size:14px;line-height:1.2;text-align:center;cursor:var(--star-hand,pointer);transition:color .25s,background .25s}
+.tabs input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:var(--star-hand,pointer)}
 .tabs label:hover{color:var(--text)}
 .tabs label:has(:checked){color:var(--text);background:rgba(255,255,255,.12)}
 .tabs label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
@@ -285,7 +288,7 @@ html:not(.js) :is([data-live],.sound){display:none}
 .p-desc+.jump{margin-top:24px}
 .jump:hover{color:var(--c)}
 .audit{grid-column:1/-1;order:3;padding:0 40px;border-top:1px solid var(--line)}
-.audit summary{padding:20px 0;font-weight:500;cursor:pointer}
+.audit summary{padding:20px 0;font-weight:500}
 .audit summary:hover{color:var(--c)}
 .audit .sheet{max-width:880px;margin-bottom:36px}
 .audit .sheet dd{color:var(--muted)}
@@ -437,6 +440,7 @@ footer a:hover{color:var(--text)}
   .menu{display:grid}
 }
 /* phones and tablets: solid cards, because re-blurring a moving canvas is what costs them frames */
+@media (max-width:640px),(max-height:480px){html:not(.exploring) .space-ui span{display:none} html:not(.exploring) .space-ui button{padding:0 11px}} /* phones: just the icon until it is in use */
 @media (max-width:960px),(pointer:coarse){.card,.space-ui>:not(:empty){background:rgba(9,14,24,.92);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (max-width:960px){
   section{padding:96px 0}
@@ -468,8 +472,6 @@ footer a:hover{color:var(--text)}
   .sound{width:44px;margin:0;padding:0;justify-content:center;gap:0}
   .sound span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* phones: just the icon, still named for screen readers */
   .space-ui{padding:0 16px;bottom:16px}
-  html:not(.exploring) .space-ui span{display:none} /* phones: just the icon until it is in use */
-  html:not(.exploring) .space-ui button{padding:0 11px}
   .nav{top:10px}
   .lb-stage{padding:72px 0 8px}
   .lb-prev,.lb-next{top:auto;bottom:12px}

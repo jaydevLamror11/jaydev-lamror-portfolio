@@ -3,9 +3,9 @@
    While someone reads, the cursor and the scroll steer the camera gently. The Explore button hands them the camera.
    Pauses when the tab is hidden or the lightbox is open. Reduced motion gets a still frame. Without WebGL the CSS background shows. */
 import {
-  ACESFilmicToneMapping, AdditiveBlending, BackSide, BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, Group, IcosahedronGeometry,
-  InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Points, Quaternion, RingGeometry, Scene,
-  ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer
+  ACESFilmicToneMapping, AdditiveBlending, BackSide, BufferGeometry, Color, CubeCamera, DoubleSide, Euler, Float32BufferAttribute, Group, IcosahedronGeometry,
+  InstancedMesh, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Points, Quaternion, RingGeometry, Scene,
+  ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLCubeRenderTarget, WebGLRenderer
 } from 'three';
 
 /* ---------- Shaders ---------- */
@@ -15,7 +15,8 @@ const VERT = `
   void main(){vO=position;vN=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);vP=m.xyz;gl_Position=projectionMatrix*m;}`;
 
 const LIB = `
-  uniform float uT,uDim,uSoft,uGo;uniform vec4 uBox[4]; // time; the reading scrim: how dim, how soft its edges are, and the blocks of text it lies under, the menu bar last (left, right, top, bottom in pixels). uGo: the camera is travelling
+  uniform float uT,uDim,uSoft,uGo,uPx;uniform vec4 uBox[4]; // time; the reading scrim: how dim, how soft its edges are, and the blocks of text it lies under, the menu bar last (left, right, top, bottom in pixels). uGo: the camera is travelling
+  uniform vec3 uStar,uFlash; // the shooting star at the cursor (star.js): the ray it is on, and how brightly it lights what it passes
   varying vec3 vO,vN,vP;
   vec3 N,V,L;float day,nv;
 
@@ -52,7 +53,8 @@ const LIB = `
   vec3 lit(vec3 c,float soft){
     float d=dot(N,L);day=smoothstep(-soft,1.,d);day*=mix(1.25,1.,day);
     vec3 warm=mix(vec3(1.),vec3(1.,.62,.38),soft*2.2*exp(-d*d*30.));
-    return c*vec3(1.72,1.66,1.56)*day*warm+(c*.9+.03)*vec3(.16,.195,.28)*(.4+.6*nv);}
+    vec3 s=uStar*vP.z*-.965-vP;float k=sq(vP.z*.05),near=k/(k+dot(s,s))*max(dot(N,normalize(s)),0.);
+    return c*vec3(1.72,1.66,1.56)*day*warm+(c*.9+.03)*vec3(.16,.195,.28)*(.4+.6*nv)+(c+.02)*uFlash*near;}
   vec3 rim(vec3 c,float power){return c*pow(1.-nv,power)*smoothstep(-.35,.55,dot(normalize(vN),L));}
 
   float veil(){
@@ -69,15 +71,14 @@ const LIB = `
 
 const SURFACE = {
   sun: `void main(){begin();
-    vec3 p=vO*3.2,q=gn3(p+uT*.05);
-    float big=fbm(p+q*.8+uT*.03,4);
-    float cells=1.-abs(fbm(vO*15.+q*1.6+vec3(0,uT*.12,0),4))*2.2;                // bright granules, dark lanes
-    float spots=smoothstep(.34,.6,fbm(vO*2.3+vec3(40.,uT*.01,7.),4)*1.5);
-    float heat=clamp(.62+.34*cells*cells*.9+big*.55-spots*.55,0.,1.3);
-    float limb=pow(nv,.55);
-    vec3 c=mix(vec3(1.,.17,.015),vec3(1.,.44,.07),smoothstep(0.,.5,limb*heat));
-    c=mix(c,vec3(1.,.80,.47),smoothstep(.42,1.02,limb*heat));
-    show(c*(.35+1.75*limb)*(.12+1.05*heat),1.,mix(1.,veil(),uGo));}` /* at rest the Sun is never behind text; on the way there it can be */,
+    vec3 q=gn3(vO*3.2+uT*.04);
+    float big=fbm(vO*2.6+q*.7+uT*.02,4),w=length(fwidth(vO));
+    float grain=fbm(vO*26.+q*2.+vec3(0,uT*.16,0),4),veins=1.-abs(fbm(vO*11.+q*1.8+uT*.03,5,w*11.))*2.6; // boiling granules over slow magnetic filaments
+    float spots=smoothstep(.40,.62,fbm(vO*2.3+vec3(40.,uT*.01,7.),4)*1.5);
+    float mu=sqrt(nv),heat=.80+big*.42+grain*.34+veins*.13-spots*.62;                          // mu: darker and redder towards the edge, like the real one
+    vec3 c=mix(vec3(1.,.26,.03),vec3(1.,.50,.10),smoothstep(.05,.55,mu*heat));
+    c=mix(c,vec3(1.,.74,.34),smoothstep(.45,1.1,mu*heat));
+    show(c*(1.9+2.7*mu)*(.22+.95*max(heat,0.)),1.,mix(1.,veil(),uGo));}` /* at rest the Sun is never behind text; on the way there it can be */,
 
   rock: `uniform vec3 uA,uB;uniform float uR;void main(){begin(); // Mercury and the Moon
     float n=fbm(vO*2.4+uR*13.,5),big=crater(vO*2.6+uR*9.),mid=crater(vO*6.3+3.),fine=crater(vO*15.+5.),grit=fbm(vO*22.,4);
@@ -200,10 +201,32 @@ const SURFACE = {
     show(c*(1.5*shade*back+.06),clamp(a,0.,1.)*mix(.8,1.,shade),veil());}`,
 
   corona: `uniform float uShell;void main(){
-    float l=length(vO.xy),r=max(l*uShell,1.),e=r-1.;vec2 d=vO.xy/max(l,1e-4);
-    float rays=.5+.5*gn(vec3(d*2.6,r*.35-uT*.05))+.35*gn(vec3(d*7.,r*.5-uT*.08));
-    vec3 c=vec3(1.,.80,.50)*1.1*exp(-e*9.)+vec3(1.,.52,.16)*.42*exp(-e*2.6)*(.7+.6*rays)+vec3(1.,.36,.10)*.075*exp(-e*.75)*(.55+.9*rays);
-    show(c*(1.-smoothstep(.55,1.,l))*smoothstep(.55,.88,-vN.z/length(vN)),1.,veil());}` /* gone before the camera passes the Sun and flies through this flat sheet */,
+    float l=length(vO.xy),r=max(l*uShell,1.),e=r-1.,k=1.-smoothstep(.45,1.,l);if(k<=0.)discard;
+    vec2 d=vO.xy/max(l,1e-4);float rays=.5+.9*gn(vec3(d*2.6,r*.24-uT*.035));
+    vec3 c=vec3(1.,.50,.15)*.95*exp(-e*6.5)+vec3(1.,.46,.15)*.34*exp(-e*2.2)*(.5+.8*rays)+vec3(1.,.50,.24)*.070*exp(-e*.70)*(.4+rays); // the glare
+    if(e<.45){vec3 f=gn3(vec3(d*9.,r*3.-uT*.10));c+=vec3(1.,.33,.06)*1.1*smoothstep(0.,.8,f.x+.5*gn(vec3(d*21.+f.yz,r*6.-uT*.16)))*exp(-e*17.);} // flames along the edge
+    show(c*k,1.,veil());}`,
+
+  // the deep sky, painted once into a cube map: the Milky Way with its dust lanes, and a little glowing hydrogen
+  sky: `void main(){
+    vec3 d=normalize(vO),q=fbm3(d*3.1+4.,6),k=fbm3(d*9.+q*1.5+30.,6);
+    float y=dot(d,vec3(.541,.479,.692))+q.x*.10+k.x*.035,g=.5+.5*dot(d,vec3(.867,-.412,-.281)),band=exp(-y*y*26.),mid=exp(-y*y*210.); // y: height above the galaxy's plane, g: towards its bright middle
+    float cloud=.55+1.1*fbm(d*8.+q*2.2,8)+.8*k.y,dust=smoothstep(-.10,.36,fbm(d*10.+q*3.4+k*.9+20.,8)+.34*exp(-y*y*900.)-.06);
+    vec3 c=mix(vec3(.13,.30,1.),vec3(.40,.31,1.),smoothstep(-.35,.35,q.z))*band*.55;
+    c=(c+mix(vec3(.45,.55,.95),vec3(1.,.74,.56),g*mid)*mid*(.25+.75*g*g))*max(cloud,.04);
+    c*=mix(vec3(1.),vec3(.10,.075,.09),dust*smoothstep(.02,.45,band));
+    c+=(vec3(.95,.16,.42)*sq(max(k.z+.08,0.))*1.5+vec3(.08,.55,.75)*sq(max(-k.z+.02,0.)))*band*(1.-.7*dust); // glowing hydrogen and oxygen
+    c=c*.115+vec3(.0016,.0036,.0105)*(1.1+1.5*q.y);
+    gl_FragColor=vec4(sqrt(clamp(c*4.,0.,1.)),1.);}`,
+  far: `uniform samplerCube uSky;void main(){vec3 c=textureCube(uSky,vO).rgb;show(c*c*.25,1.,mix(veil(),1.,.2));}`,
+
+  // sunlight on the fine dust between the planets: it ties the Sun to the space around it
+  haze: `void main(){float r=length(vO.xz);show((vec3(1.,.52,.20)*.24*exp(-r*.26)+vec3(.22,.36,.95)*.034*exp(-r*.035))*smoothstep(46.,20.,r)*smoothstep(1.,12.,abs(cameraPosition.y)),1.,veil());}`,
+
+  // an orbit: a hairline, with a trail of light behind the planet that shows which way it goes
+  orbit: `varying vec3 vS,vC;varying float vR;void main(){
+    float lag=fract(vS.z-vS.y),k=exp(-lag*9.),x=abs(vS.x),r=uPx*mix(.40,.85,k),clear=smoothstep(.9,1.5,min(lag,1.-lag)/vR); // it stops at the planet's edge
+    show((mix(vec3(.50,.64,.92)*.085,vC,k)*(1.-smoothstep(r-.6,r+.6,x))+vC*.35*k*k*exp(-sq(x/(uPx*1.8))))*clear*vO.x,1.,veil());}`,
 
   asteroid: `varying float vK;void main(){begin();N=normalize(cross(dFdx(vP),dFdy(vP)));
     show(lit(mix(vec3(.17,.145,.125),vec3(.36,.30,.24),vK),.05),1.,veil());}`,
@@ -214,7 +237,11 @@ const SURFACE = {
 const VERTEX = {
   air: VERT.replace('void main(){', 'varying vec3 vC;void main(){vC=modelViewMatrix[3].xyz;'),
   ring: VERT.replace('void main(){', 'varying vec3 vS;void main(){vS=(inverse(modelMatrix)*vec4(0,0,0,1)).xyz;'),
-  corona: 'varying vec3 vO,vN,vP;uniform float uSize;void main(){vO=position;vec4 m=modelViewMatrix*vec4(0,0,0,1);vN=m.xyz;m.xy+=position.xy*uSize;vP=m.xyz;gl_Position=projectionMatrix*m;}',
+  corona: 'varying vec3 vO,vN,vP;uniform float uSize;void main(){vO=position;vec4 m=modelViewMatrix*vec4(0,0,0,1);vN=m.xyz;vec3 n=normalize(m.xyz),u=normalize(cross(n,vec3(0,1,0)));m.xyz+=(u*position.x+cross(u,n)*position.y)*uSize;vP=m.xyz;gl_Position=projectionMatrix*m;}', // square to the line of sight, so this flat sheet never cuts into the Sun
+  orbit: `attribute vec3 aTo,aC;attribute vec4 aS;uniform vec2 uRes;uniform float uPx,uAt[9];varying vec3 vO,vN,vP,vS,vC;varying float vR;void main(){ // a ribbon with a fixed width on screen. aS: side, how far round, which planet, how much of the round that planet covers
+    vO=vN=vP=vec3(0);vC=aC;vR=aS.w;mat4 m=projectionMatrix*modelViewMatrix;vec4 a=m*vec4(position,1.),b=m*vec4(aTo,1.);
+    vec2 d=normalize((b.xy/b.w-a.xy/a.w)*uRes+1e-6);float w=uPx*3.4;
+    a.xy+=vec2(-d.y,d.x)*aS.x*w*2./uRes*a.w;vS=vec3(aS.x*w,aS.y,uAt[int(aS.z)]);vO.x=smoothstep(1.,3.,a.w*(projectionMatrix[2][2]-1.)/projectionMatrix[3][2]);gl_Position=a;}`,
   asteroid: 'varying vec3 vO,vN,vP;varying float vK;void main(){vO=position;vN=normal;vK=fract(instanceMatrix[3].x*7.3);vec4 m=modelViewMatrix*instanceMatrix*vec4(position,1.);vP=m.xyz;gl_Position=projectionMatrix*m;}',
   star: `attribute vec3 aC;attribute vec2 aS;uniform float uT,uPx;varying vec3 vO,vN,vP,vC;void main(){vO=vN=vP=vec3(0);
     vC=aC*(1.-.22*(.5+.5*sin(uT*(.5+fract(aS.y*7.))+aS.y*40.)));gl_PointSize=uPx*aS.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
@@ -223,24 +250,24 @@ const VERTEX = {
 /* ---------- The system: art-directed sizes and orbits, real order, tilts and Kepler speeds ---------- */
 
 const DEG = Math.PI / 180;
-const BODIES = [ // r: radius, a: orbit, at: start angle, tilt: axis, day: spin in seconds per turn
-  { name: 'Mercury', kind: 'rock', r: .56, a: 6.9, at: 165, tilt: 0, day: 90, u: { uA: [.070, .064, .060], uB: [.25, .23, .215] } },
-  { name: 'Venus', kind: 'venus', r: .92, a: 9.8, at: 30, tilt: 3, day: -120, air: [1.10, [.95, .62, .24]] },
-  { name: 'Earth', kind: 'earth', r: 1.02, a: 13.4, at: 325, tilt: 23.4, day: 40, air: [1.13, [.22, .55, 1.35]] },
-  { name: 'Mars', kind: 'mars', r: .72, a: 17, at: 355, tilt: 25.2, day: 42, air: [1.09, [.62, .30, .13]] },
-  { name: 'Jupiter', kind: 'jupiter', r: 2.65, a: 26, at: 22, tilt: 3.1, day: 26, flat: .935 },
-  { name: 'Saturn', kind: 'saturn', r: 2.1, a: 34, at: 268, tilt: 26.7, day: 28, flat: .91, ring: [1.22, 2.28] },
-  { name: 'Uranus', kind: 'ice', r: 1.5, a: 40.5, at: 332, tilt: 97.8, day: -44, ring: [1.55, 2.06], air: [1.08, [.30, .74, .80]],
+const BODIES = [ // hue: its trail, r: radius, a: orbit, at: start angle, tilt: axis, day: spin in seconds per turn
+  { name: 'Mercury', hue: [.62,.56,.50], kind: 'rock', r: .56, a: 6.9, at: 165, tilt: 0, day: 90, u: { uA: [.070, .064, .060], uB: [.25, .23, .215] } },
+  { name: 'Venus', hue: [.95,.72,.40], kind: 'venus', r: .92, a: 9.8, at: 30, tilt: 3, day: -120, air: [1.10, [.95, .62, .24]] },
+  { name: 'Earth', hue: [.36,.66,1.15], kind: 'earth', r: 1.02, a: 13.4, at: 325, tilt: 23.4, day: 40, air: [1.13, [.22, .55, 1.35]] },
+  { name: 'Mars', hue: [1.05,.42,.22], kind: 'mars', r: .72, a: 17, at: 355, tilt: 25.2, day: 42, air: [1.09, [.62, .30, .13]] },
+  { name: 'Jupiter', hue: [.95,.70,.46], kind: 'jupiter', r: 2.65, a: 26, at: 22, tilt: 3.1, day: 26, flat: .935 },
+  { name: 'Saturn', hue: [1.0,.82,.52], kind: 'saturn', r: 2.1, a: 34, at: 268, tilt: 26.7, day: 28, flat: .91, ring: [1.22, 2.28] },
+  { name: 'Uranus', hue: [.42,.92,.98], kind: 'ice', r: 1.5, a: 40.5, at: 332, tilt: 97.8, day: -44, ring: [1.55, 2.06], air: [1.08, [.30, .74, .80]],
     u: { uA: [.22, .52, .58], uB: [.44, .74, .76], uRim: [.32, .80, .88], uStorm: 0 } },
-  { name: 'Neptune', kind: 'ice', r: 1.45, a: 45.5, at: 190, tilt: 28.3, day: 40, air: [1.10, [.16, .42, 1.30]],
+  { name: 'Neptune', hue: [.32,.50,1.25], kind: 'ice', r: 1.45, a: 45.5, at: 190, tilt: 28.3, day: 40, air: [1.10, [.16, .42, 1.30]],
     u: { uA: [.010, .040, .27], uB: [.030, .135, .56], uRim: [.10, .34, 1.15], uStorm: 1 } },
-  { name: 'Pluto', kind: 'pluto', r: .56, a: 50, at: 265, tilt: 12, day: 60, e: .22, lean: 17 }
+  { name: 'Pluto', hue: [.60,.52,.50], kind: 'pluto', r: .56, a: 50, at: 265, tilt: 12, day: 60, e: .22, lean: 17 }
 ];
 const SUN = 3.7, BELT = [19.8, 22.2], DIST = 140; // DIST: camera to Sun
-const YEAR = 2.2;                                 // seconds per turn = YEAR * a^1.5, Kepler's third law
+const YEAR = 1.4;                                 // seconds per turn = YEAR * a^1.5, Kepler's third law
 const LENS = .364;                                // tan of half the field of view while exploring (40 degrees)
 const VIEWS = { // each page's own viewpoint. turn: round the Sun, el: height above the orbits, span: units across the screen, sun: a free spot for it, y: how far down
-  home:       { turn: 0,   el: .43, roll: .05, span: 97 },
+  home:       { turn: 5.2, el: .43, roll: .05, span: 95 },
   projects:   { turn: 2.2, el: .43, roll: .2,  span: 85, y: .21 },
   hackathons: { turn: 3.9, el: .85, roll: -.25, span: 76, y: .3 },
   about:      { turn: 5.2, el: .26, roll: -.2, span: 88, y: .5, sun: 'left' },
@@ -261,7 +288,7 @@ function start() {
   canvas.style.visibility = 'hidden'; // the CSS background shows until the shaders are ready
 
   const scene = new Scene(), camera = new PerspectiveCamera(30, 1, 10, 1500);
-  const shared = { uT: { value: 0 }, uPx: { value: 1 }, uDim: { value: 1 }, uSoft: { value: 1 }, uGo: { value: 0 }, uBox: { value: new Float32Array(16) } };
+  const shared = { uT: { value: 0 }, uPx: { value: 1 }, uDim: { value: 1 }, uSoft: { value: 1 }, uGo: { value: 0 }, uRes: { value: [1, 1] }, uAt: { value: new Float32Array(9) }, uStar: { value: new Vector3(0, 0, -1) }, uFlash: { value: new Vector3() }, uBox: { value: new Float32Array(16) } };
   const material = (kind, uniforms = {}, options = {}) => new ShaderMaterial({
     vertexShader: VERTEX[kind] || VERT, fragmentShader: LIB + SURFACE[kind], ...options,
     uniforms: { ...shared, ...Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])) }
@@ -276,8 +303,8 @@ function start() {
 
   const ball = new SphereGeometry(1, small ? 64 : 128, small ? 40 : 80);
   const sun = add(scene, ball, material('sun'), SUN);
-  const corona = add(scene, new PlaneGeometry(2, 2), material('corona', { uShell: 6.5, uSize: SUN * 6.5 }, GLOW));
-  corona.frustumCulled = false;
+  const corona = add(scene, new PlaneGeometry(2, 2), material('corona', { uShell: 6.5, uSize: SUN * 6.5 }, { ...GLOW, transparent: false })); // not `transparent`, or it would be drawn after the planets and bleach those behind the Sun
+  corona.frustumCulled = false; sun.renderOrder = -2; corona.renderOrder = -1;
 
   /* Planets: a group carries the orbit position and axial tilt; the surface spins inside it */
   const place = (b, turn, out) => { // Kepler ellipse with the Sun at one focus, counterclockwise from above
@@ -307,11 +334,19 @@ function start() {
   moon.name = 'Moon';
 
   /* All nine orbital paths in one draw call */
-  const path = [], v = new Vector3();
-  for (const b of BODIES) for (let i = 0; i < 256; i++) path.push(...place(b, i / 256, v), ...place(b, (i + 1) / 256, v));
-  const orbits = new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(path, 3)),
-    new LineBasicMaterial({ color: 0x9db4dc, transparent: true, opacity: .13, depthWrite: false, toneMapped: false }));
-  scene.add(orbits);
+  const v = new Vector3(), at = [], to2 = [], hue = [], side = [], index = [], N = 256;
+  BODIES.forEach((b, k) => {
+    for (let i = 0; i <= N; i++) for (const s of [-1, 1]) {
+      at.push(...place(b, i / N, v)); to2.push(...place(b, (i + .01) / N, v)); hue.push(...b.hue); side.push(s, i / N, k, b.r / (6.2832 * b.a));
+      const n = side.length / 4 - 1;
+      if (i && s > 0) index.push(n - 3, n - 2, n - 1, n - 2, n, n - 1);
+    }
+  });
+  const path = new BufferGeometry().setIndex(index);
+  for (const [n, a] of [['position', at], ['aTo', to2], ['aC', hue], ['aS', side]]) path.setAttribute(n, new Float32BufferAttribute(a, n === 'aS' ? 4 : 3));
+  const orbits = add(scene, path, material('orbit', {}, { ...GLOW, transparent: false, side: DoubleSide })); // like the corona: before the planets, so no trail is drawn across a planet's face
+  orbits.renderOrder = -1;
+  orbits.frustumCulled = false;
 
   /* Asteroid belt: one instanced draw call that turns as a whole */
   const belt = new InstancedMesh(new IcosahedronGeometry(1, 0), material('asteroid'), small ? 600 : 1500);
@@ -327,19 +362,27 @@ function start() {
   /* Stars: three shells of depth plus a loose Milky Way band, coloured by temperature */
   const STAR_COLORS = [[.10, 0xffb38a], [.26, 0xffd9b0], [.50, 0xfff3e6], [.78, 0xe4ebff], [1, 0xb4c8ff]].map(([k, c]) => [k, new Color(c)]); // about 3,500 K to 15,000 K
   const pos = [], col = [], size = [];
-  for (let i = 0, n = small ? 1700 : 4600; i < n; i++) {
-    const band = rnd() < .42, R = [420, 640, 980][i % 3];
+  q.setFromUnitVectors(v.set(0, 1, 0), scale.set(.541, .479, .692).normalize()); // the same plane as in the sky shader
+  for (let i = 0, n = small ? 7000 : 20000; i < n; i++) {
+    const band = rnd() < .5, R = [420, 640, 980][i % 3];
     v.set(gauss(), gauss() * (band ? .16 : 1), gauss()).normalize();
-    if (band) v.applyAxisAngle(scale.set(.5, 0, .87).normalize(), 1.05);
+    if (band) v.applyQuaternion(q);
     pos.push(v.x * R, v.y * R, v.z * R);
-    const mag = rnd() ** 9, heat = rnd(), c = STAR_COLORS.find(([k]) => heat <= k)[1], glow = (.10 + .95 * mag + .16 * rnd()) * 1.5;
+    const mag = rnd() ** 14, heat = rnd(), c = STAR_COLORS.find(([k]) => heat <= k)[1], glow = (.05 + 1.5 * mag + .22 * rnd() ** 3) * 1.6;
     col.push(c.r * glow, c.g * glow, c.b * glow);
-    size.push(1.25 + 2.3 * mag + .5 * rnd(), rnd());
+    size.push(1.15 + 2.1 * mag + .35 * rnd(), rnd());
   }
   const stars = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3))
     .setAttribute('aC', new Float32BufferAttribute(col, 3)).setAttribute('aS', new Float32BufferAttribute(size, 2)), material('star', {}, GLOW));
   stars.frustumCulled = false;
   scene.add(stars);
+
+  /* Behind everything: the dust in the plane of the planets, and the painted sky wherever nothing covers it */
+  const deep = new WebGLCubeRenderTarget(small ? 512 : 1024), dark = new Scene(), brush = new CubeCamera(.1, 10, deep);
+  add(dark, ball, material('sky', {}, { side: BackSide }));
+  const haze = add(scene, new RingGeometry(SUN * .9, 46, 96).rotateX(-Math.PI / 2), material('haze', {}, { ...GLOW, transparent: false, depthTest: false, side: DoubleSide }));
+  const far = add(scene, new SphereGeometry(1, 16, 12), material('far', { uSky: deep.texture }, { ...GLOW, transparent: false, side: BackSide }), 1000);
+  haze.renderOrder = -3; far.renderOrder = 1; far.frustumCulled = haze.frustumCulled = false;
 
   /* ---------- Page layout: where the Sun sits and which column holds the text ---------- */
 
@@ -353,9 +396,10 @@ function start() {
   const resize = () => {
     const turned = W > H !== canvas.clientWidth > canvas.clientHeight;
     W = canvas.clientWidth; H = canvas.clientHeight; ratio = devicePixelRatio;
-    px = Math.min(ratio || 1, small ? 1.5 : 1.75) * quality;
+    px = Math.min(ratio || 1, 2, Math.sqrt(8.3e6 / (W * H))) * quality; // the screen's own pixels, up to a 4K picture
     renderer.setPixelRatio(px);
     renderer.setSize(W, H, false);
+    shared.uRes.value = [canvas.width, canvas.height];
     if (exploring) { // the page has been moved away: it is measured again on the way out
       if (turned) { const o = anchor; overview(); if (o !== bodies[0]) visit(o); } // a phone turned on its side needs a new framing
       return render();
@@ -367,12 +411,12 @@ function start() {
     const h1 = document.querySelector('main h1').getBoundingClientRect(), heads = [...document.querySelectorAll('.lede,.sec-head h1,.sec-head .sec-sub,.contact h1')].map(e => box(e).right);
     const label = box(document.querySelector('main .sec-num')), wide = document.querySelector('.facts,main .card,.contact-row,.roadmap').getBoundingClientRect().top;
     // blocks of text, in page coordinates: the heading, everything below it, and the small section label
-    text = [[L, heads.length && W > 960 ? Math.max(...heads) : R, h1.top - 16, wide], [L, R, wide - 16, 1e6], hero ? [0, 0, -9e5, -9e5] : [label.left, label.right, label.top - 8, tall ? h1.top : label.bottom + 8]];
+    text = [[L, heads.length && W > 960 ? Math.max(...heads) : R, h1.top - 16, wide], [L, R, wide - 16, 1e6], hero ? [0, 0, -9e5, -9e5] : [label.left, label.right, label.top - 32, tall ? h1.top : label.bottom + 8]];
     bar = document.querySelector('.nav-bar').getBoundingClientRect();
     const end = text[0][1], beyond = (SUN + 1.8) * unit; // beyond: the Sun's radius plus the sway of the camera
     if (hero) {
       const b = hero.getBoundingClientRect(), top = b.top + scrollY, beside = b.left > W * .4;
-      sunAt = beside ? [Math.max(b.left - b.width * .33, end + beyond), Math.max(top - b.height * .23, bar.bottom + beyond)] : [(b.right + W) / 2, top - unit * 3.6];
+      sunAt = beside ? [b.left + b.width * .1, top - b.height * .015] : [b.right - b.width * .12, top + b.height * .04]; // behind the photo, rising over its corner
       text[0][2] = beside ? -9e5 : b.bottom + 40;
     } else {
       const x = V.sun === 'left' && !tall ? Math.min(L * .42, L - beyond) : V.sun === 'open' && W > 960 ? end + (W - end) * .56 : R + Math.max((W - R) * .62, heads.length || tall ? 0 : beyond);
@@ -402,7 +446,7 @@ function start() {
 
   /* Browsing: the cursor steers through damped springs; without one the camera drifts */
   const aim = { on: false, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0 }, leanX = { v: 0, d: 0 }, leanY = { v: 0, d: 0 };
-  let scroll = scrollY;
+  let scroll = scrollY, flash = 0; // flash: how brightly the star at the cursor shines
   // critically damped and solved exactly, so it moves the same at any frame rate
   const spring = (s, goal, w, dt) => { const g = s.v - goal, c = (s.d + w * g) * dt, e = Math.exp(-w * dt); s.v = goal + (g + c) * e; s.d = (s.d - w * c) * e; };
   const steer = dt => {
@@ -413,6 +457,7 @@ function start() {
     spring(leanX, x + clamp(aim.vx * lead, -.3, .3), w, dt);
     spring(leanY, y + clamp(aim.vy * lead, -.3, .3), w, dt);
     scroll += (scrollY - scroll) * (1 - Math.exp(-dt * 9));
+    flash += ((aim.on ? .4 + Math.min(Math.hypot(aim.vx, aim.vy) * .5, 1.2) : 0) - flash) * k;
   };
   const browsing = () => {
     // the Sun leaves with the page and then rests just above the top edge, while the camera climbs and glides in so the orbits open up below it
@@ -432,7 +477,7 @@ function start() {
   const bodies = [{ group: sun, b: { name: 'Sun', r: SUN } }, ...planets];
   const solid = [...bodies, { group: moon, b: { r: .29 } }]; // what the camera must stay out of
   const push = { x: 0, y: 0, panX: 0, panY: 0, zoom: 0 }, fingers = new Map(), COAST = 4.5; // COAST: how fast a throw dies down, per second
-  let exploring = false, blend = 0, clear = 0, glide = 1, hop = 0, wide = DIST, anchor = bodies[0], heading = 0, moved = 0, multi = false, session = null;
+  let exploring = false, blend = 0, clear = 0, glide = 1, hop = 0, lift = 0, wide = DIST, anchor = bodies[0], heading = 0, moved = 0, multi = false, session = null;
   let point = null, net = 0, total = 0, zoomed = 0, aimed = false, spot = null; // a zoom gesture: where, how much, and what it heads for
   const step = new Quaternion(), headingOf = o => Math.atan2(o.group.position.x, o.group.position.z);
 
@@ -447,13 +492,21 @@ function start() {
     }
     return best;
   };
+  const along = k => { // the view at one point of a glide, 0 to 1
+    const a = Math.exp(from.d), b = Math.exp(to.d);
+    mix(view, from, to, k);
+    if (Math.abs(a / b - 1) > .05) view.at.lerpVectors(from.at, to.at, (a - Math.exp(view.d)) / (a - b)); // turns as fast as it closes in, so the target stays on screen
+    view.at.add(anchor.group.position);
+    view.at.y += lift * Math.sin(Math.PI * k);
+    view.d += hop * Math.sin(Math.PI * k);
+  };
   const hold = (o, label = o.b.name) => { // the same view, but centred on and measured from another body
     anchor = o; heading = headingOf(o); name.textContent = label;
     mix(to, view, view, 0).at.sub(o.group.position);
     const near = Math.exp(to.d), far = near + to.at.dot(v.set(0, 0, 1).applyQuaternion(to.q));
     if (far > 0) { to.at.addScaledVector(v, near - far); to.d = Math.log(far); }
     mix(from, to, to, 0);
-    to.lens = LENS; to.x = to.y = hop = glide = 0;
+    to.lens = LENS; to.x = to.y = hop = lift = glide = 0;
   };
   const go = (o, turn, el, roll, d, label) => { // glide to a new view of a body
     hold(o, label);
@@ -461,6 +514,9 @@ function start() {
     face(to.q, turn, el, roll);
     to.at.set(0, 0, 0); to.d = Math.log(d); to.lens = LENS; to.x = to.y = 0;
     hop = Math.max(0, Math.log(from.at.length() * .7 + 1e-6) - Math.max(from.d, to.d)); // long trips rise out of the plane on the way
+    let near = SUN * 2.5; // a way that would lead through the Sun is lifted over it
+    for (let i = 0; i <= 16; i++) { along(1 - i / 16); near = Math.min(near, v.set(0, 0, Math.exp(view.d)).applyQuaternion(view.q).add(view.at).length()); } // ends where it starts: at the present view
+    if (o !== bodies[0]) lift = SUN * 2.5 - near;
     glide = 0;
     for (const k in push) push[k] = 0;
   };
@@ -528,10 +584,12 @@ function start() {
 
   const render = () => {
     if (!ready || lost) return;
-    for (const { b, group, surface } of planets) {
-      place(b, t / (YEAR * b.a ** 1.5), group.position);
+    planets.forEach(({ b, group, surface }, i) => {
+      const turn = t / (YEAR * b.a ** 1.5);
+      place(b, turn, group.position);
+      shared.uAt.value[i] = turn % 1;
       surface.rotation.y = t / b.day * 6.2832;
-    }
+    });
     clouds.rotation.y = t / 31 * 6.2832;
     sun.rotation.y = t / 160 * 6.2832;
     belt.rotation.y = t / (YEAR * 21 ** 1.5) * 6.2832;
@@ -547,11 +605,7 @@ function start() {
         heading = now;
         for (const e of [from, to]) { e.q.premultiply(step); e.at.applyQuaternion(step); }
       }
-      const k = ease(0, 1, glide), a = Math.exp(from.d), b = Math.exp(to.d);
-      mix(view, from, to, k);
-      if (Math.abs(a / b - 1) > .05) view.at.lerpVectors(from.at, to.at, (a - Math.exp(view.d)) / (a - b)); // turns as fast as it closes in, so the target stays on screen
-      view.at.add(anchor.group.position);
-      view.d += hop * Math.sin(Math.PI * k);
+      along(ease(0, 1, glide));
     }
     mix(here, browse, view, ease(0, 1, blend));
     camera.quaternion.copy(here.q);
@@ -566,8 +620,12 @@ function start() {
     camera.fov = 2 * Math.atan(here.lens) / DEG;
     camera.aspect = W / H;
     camera.setViewOffset(W, H, -here.x * W, -here.y * H, W, H);
+    far.position.copy(camera.position);
+    v.set(aim.x, aim.y, .5).applyMatrix4(camera.projectionMatrixInverse);
+    shared.uStar.value.copy(v).divideScalar(-v.z);
+    shared.uFlash.value.set(1.5, 1.9, 2.6).multiplyScalar(flash);
 
-    shared.uT.value = t; shared.uPx.value = px; shared.uDim.value = .035 + .965 * clear; shared.uGo.value = ease(0, .3, blend);
+    shared.uT.value = t; shared.uPx.value = px; shared.uDim.value = .02 + .98 * clear; shared.uGo.value = ease(0, .3, blend);
     renderer.render(scene, camera);
   };
 
@@ -576,11 +634,11 @@ function start() {
   /* Slow GPU: when a fifth of the last third of a second came late, draw fewer pixels, by as much as it is over. If that does not help,
      something else sets the pace (a phone in low-power mode, say), so take the pixels back. After a calm spell try them again, each time later */
   const pace = ms => {
-    if (ms > 250) return; // a pause, not a slow frame
+    ms = Math.min(ms, 250);
     frames++; sum += ms; worst = Math.max(worst, ms); slow += ms > limit;
     if (frames < 20 && sum < 450) return;
-    const now = slow > 3 ? sum / frames : 0, was = quality;
-    if (before && now > before * .95) { limit = Math.max(now * 1.2, worst * 1.1); quality = 1; }
+    const now = slow > 3 || slow === frames ? sum / frames : 0, was = quality;
+    if (before && glide === 1 && Math.abs(push.zoom) < .01 && now > before * .95) { limit = Math.max(now * 1.2, worst * 1.1); quality = 1; }
     else if (now) quality = Math.max(.4, quality * clamp(Math.sqrt(13 / now), .5, .9));
     else if (quality < 1 && ++calm >= patience) { quality = 1; patience *= 2; }
     before = quality < was ? now : 0;
@@ -633,7 +691,7 @@ function start() {
   };
   const move = e => {
     const f = fingers.get(e.pointerId);
-    if (!f) { if (e.pointerType !== 'touch') canvas.style.cursor = pick(e.clientX, e.clientY, 22) ? 'pointer' : ''; return; }
+    if (!f) { if (e.pointerType !== 'touch') canvas.style.cursor = pick(e.clientX, e.clientY, 22) ? 'var(--star-hand,pointer)' : ''; return; }
     if (e.pointerType === 'mouse' && !e.buttons) return up(e); // the release happened somewhere we could not see
     const other = [...fingers.values()].find(o => o !== f), before = other && Math.hypot(f.x - other.x, f.y - other.y);
     const dx = e.clientX - f.x, dy = e.clientY - f.y, ms = Math.max(e.timeStamp - f.time, 1);
@@ -736,11 +794,15 @@ function start() {
   document.addEventListener('lightbox', e => { lightbox = e.detail.open; sync(); });
   reduce.addEventListener('change', () => { explore(0); render(); sync(); });
   canvas.addEventListener('webglcontextlost', () => { lost = true; canvas.style.visibility = 'hidden'; sync(); }); // Three.js rebuilds its GPU state on restore
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; resize(); canvas.style.visibility = ''; sync(); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; renderer.setClearColor(0x04060a); brush.update(renderer, dark); resize(); canvas.style.visibility = ''; sync(); });
 
   sync();
-  renderer.compileAsync(scene, camera).then(() => { // shaders compile in parallel off the main thread
+  renderer.setRenderTarget(deep); // shaders compile in parallel off the main thread, each for the surface it will draw on
+  const painted = renderer.compileAsync(dark, camera);
+  renderer.setRenderTarget(null);
+  Promise.all([painted, renderer.compileAsync(scene, camera)]).then(() => {
     ready = true;
+    brush.update(renderer, dark);
     restore();
     new ResizeObserver(resize).observe(canvas); // also fires once now
     document.fonts.ready.then(resize);          // web fonts shift the portrait
