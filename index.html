@@ -16,6 +16,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js": "sha384-kpr3QEh3zBB1JNRR3Gw6ivsRaHFnU6x5SBj7N0Pu3WQQp2BBy+C6pUvpRFEmHj41",
+    "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.min.js": "sha384-/G9KyhRndq5peZHkugkg7ilFZtpCWJ+pcSqJV3w6O25tUsZpFYX6tZVuEXKSKZGh"
+  }
+}
+</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js" integrity="sha384-kpr3QEh3zBB1JNRR3Gw6ivsRaHFnU6x5SBj7N0Pu3WQQp2BBy+C6pUvpRFEmHj41" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.min.js" integrity="sha384-/G9KyhRndq5peZHkugkg7ilFZtpCWJ+pcSqJV3w6O25tUsZpFYX6tZVuEXKSKZGh" crossorigin>
+<link rel="modulepreload" href="space.js">
 </head>
 <body id="top">
 
@@ -33,6 +48,7 @@
       <a href="./about.html">About</a>
       <a href="./contact.html">Contact</a>
     </nav>
+    <button class="sound" id="sound" type="button" aria-pressed="false" title="Background music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.4l4.6 4v-13l-4.6 4Z"/><g class="waves"><path d="M15.4 9.2a4 4 0 0 1 0 5.6"/><path d="M18.1 6.5a7.8 7.8 0 0 1 0 11"/></g><path class="cross" d="m16 9.8 4.4 4.4M20.4 9.8 16 14.2"/></svg><span>Sound</span></button>
     <button class="menu" id="menu" type="button" aria-label="Open menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
   </div></div>
 </header>
@@ -71,10 +87,6 @@
 
     <figure class="portrait" id="portrait">
       <div class="portrait-media">
-        <div class="orbit" aria-hidden="true">
-          <svg class="orbit-dial" viewBox="0 0 700 700"><circle cx="350" cy="350" r="338" stroke-opacity=".34"/><circle cx="350" cy="350" r="332" pathLength="360" stroke-width="7" stroke-opacity=".5" stroke-dasharray=".18 1.82"/><circle cx="350" cy="350" r="328" pathLength="360" stroke-width="15" stroke-opacity=".75" stroke-dasharray=".22 29.78"/></svg>
-          <svg class="orbit-path" viewBox="0 0 700 700"><circle cx="350" cy="350" r="312" stroke-opacity=".16"/><circle cx="350" cy="38" r="4.5" fill="#F4F6FA" stroke="none"/><circle cx="350" cy="38" r="11" stroke-opacity=".5"/></svg>
-        </div>
         <span class="portrait-shadow" aria-hidden="true"></span>
         <div class="portrait-float">
           <div class="portrait-frame">
@@ -118,7 +130,7 @@
   </div>
 </footer>
 
-<script src="space.js"></script>
+<script type="module" async src="space.js"></script>
 <script src="app.js"></script>
 <script src="lightbox.js"></script>
 <script src="media-list.js"></script>
